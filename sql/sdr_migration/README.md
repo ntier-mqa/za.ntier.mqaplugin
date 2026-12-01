@@ -27,6 +27,9 @@ See `docs/SDR_UAT_to_Prod_Migration_Plan.md` for the overall plan and `docs/SDR_
 | 11 | Prod | `filled/11_PROD_packin_precheck_FILLED_20261130.sql` (generated from the 3 zips) | Every record in the packs: UPDATE / NEW / CLASH; every UUID the packs point to outside themselves: OK / MISSING. Run before any pack-in |
 | 12 | UAT + Prod | `filled/12_BOTH_precheck_fixes_FILLED_20261130.sql` | Fixes for 11: extra AD_Element detail for the dictionary pack, a 4-row line-role SQL for the ref data pack, and checks |
 | 13 | Prod | `13_PROD_doc_sequences.sql` | Creates the 5 DocumentNo sequences Prod lacks (Org Transfer, Temp Branch T9, Temp Org T0, WSP-ATR Extension, Extension Batch) |
+| 14 | Both | `14_BOTH_value_lookup_check.sql` | Processes, SysConfig and messages the code finds by name instead of UUID (04 does not cover these) |
+| 15 | Both | `15_BOTH_wsp_submission_checks.sql` | Verify query reasons (process parameters) and the parent/child data behind the WSP-ATR Submissions buttons |
+| 16 | Both | `16_BOTH_query_reason_displaylogic_fix.sql` | Fix: query-reason params use `@Approve:N@` / `@Recommend:N@` / `@Verify:N@` so they show on Verify = No (then Cache Reset + re-login) |
 
 **Pasting:** in the UAT result, click the `paste_line` column header, press Ctrl+C, then paste between the
 `PASTE HERE` markers in the Prod script. If the result shows "200 rows (more…)", press **Fetch all rows** first.

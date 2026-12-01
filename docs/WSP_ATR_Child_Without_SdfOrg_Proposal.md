@@ -1,6 +1,6 @@
 # WSP-ATR parent/child: decide childhood from the linkage, not the SDF organisation
 
-Status: implemented on main (uncommitted) 2026-12-01; not yet on prodnov30. Proposed 2026-12-01.
+Status: implemented 2026-12-01 - main 9ad19a3, prodnov30 595e5a1. Proposed 2026-12-01.
 
 ## Rule
 
