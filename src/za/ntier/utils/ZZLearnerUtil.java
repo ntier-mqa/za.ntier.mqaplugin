@@ -6,13 +6,15 @@ import java.net.URL;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 
 import org.adempiere.exceptions.AdempiereException;
 import org.compiere.model.I_R_MailText;
@@ -426,6 +428,8 @@ public class ZZLearnerUtil
 
 	private record LearnerProgramme(X_ZZLearner learner, PO prog) {}
 
+	private record LetterGroupKey(int sdpId, String programmeName) {}
+
 	/**
 	 * Generates the Registration Confirmation Letter in landscape orientation and returns the PDF file.
 	 */
@@ -435,7 +439,7 @@ public class ZZLearnerUtil
 		{
 			Properties ctx = prog != null ? prog.getCtx() : learner.getCtx();
 			String trxName = prog != null ? prog.get_TrxName() : learner.get_TrxName();
-			return createRegistrationLetterPdf(ctx, learner, prog, trxName);
+			return createRegistrationLetterPdf(ctx, List.of(new LearnerProgramme(learner, prog)), trxName, null);
 		}
 		catch (Exception e)
 		{
@@ -445,15 +449,12 @@ public class ZZLearnerUtil
 	}
 
 	/**
-	 * Generates one Registration Confirmation Letter PDF per selected learner
-	 * using each learner's latest Registered programme.
+	 * Generates Registration Confirmation Letter PDFs for selected learners using each
+	 * learner's latest Registered programme, combining learners with the same Company and Programme.
 	 */
 	public static List<File> generateRegistrationConfirmationLetterPdfs(Properties ctx, List<Integer> learnerIds, String trxName)
 	{
-		List<Integer> uniqueIds = learnerIds == null ? List.of() : learnerIds.stream()
-				.filter(id -> id != null && id > 0)
-				.distinct()
-				.toList();
+		List<Integer> uniqueIds = uniquePositiveIds(learnerIds);
 		if (uniqueIds.isEmpty())
 		{
 			throw new AdempiereException("Please select at least one learner to print the Registration Letter.");
@@ -491,13 +492,106 @@ public class ZZLearnerUtil
 							+ String.join(", ", unregisteredLearners));
 		}
 
-		List<File> pdfFiles = new ArrayList<>();
+		return generatePdfsForSelections(ctx, selections, trxName);
+	}
+
+	/**
+	 * Generates Registration Confirmation Letter PDFs for selected learner registrations
+	 * (ZZLearnerDGProgramme_ID), combining learners with the same Company and Programme.
+	 */
+	public static List<File> generateRegistrationConfirmationLetterPdfsByRegistrationIds(
+			Properties ctx, List<Integer> dgProgrammeIds, String trxName)
+	{
+		List<Integer> uniqueIds = uniquePositiveIds(dgProgrammeIds);
+		if (uniqueIds.isEmpty())
+		{
+			throw new AdempiereException("Please select at least one learner registration to print the Registration Letter.");
+		}
+
+		List<LearnerProgramme> selections = new ArrayList<>();
+		List<String> unregisteredSelections = new ArrayList<>();
+		for (int regId : uniqueIds)
+		{
+			X_ZZLearnerDGProgramme prog = new Query(ctx, I_ZZLearnerDGProgramme.Table_Name,
+					I_ZZLearnerDGProgramme.COLUMNNAME_ZZLearnerDGProgramme_ID + "=?", trxName)
+					.setParameters(regId)
+					.setOnlyActiveRecords(true)
+					.first();
+			if (prog == null)
+			{
+				throw new AdempiereException("Selected learner registration (ID=" + regId + ") could not be found or is inactive.");
+			}
+
+			X_ZZLearner learner = null;
+			if (prog.getZZLearner_ID() > 0)
+			{
+				X_ZZLearner loadedLearner = new X_ZZLearner(ctx, prog.getZZLearner_ID(), trxName);
+				if (loadedLearner.get_ID() > 0)
+				{
+					learner = loadedLearner;
+				}
+			}
+			if (!X_ZZLearner.ZZ_DOCSTATUS_Registered.equals(prog.getZZ_DocStatus()))
+			{
+				String label = learner != null ? formatLearnerLabel(learner) : ("ID=" + regId);
+				unregisteredSelections.add(label + " (" + resolveProgrammeName(prog) + ")");
+			}
+			else
+			{
+				selections.add(new LearnerProgramme(learner, prog));
+			}
+		}
+
+		if (!unregisteredSelections.isEmpty())
+		{
+			throw new AdempiereException(
+					"The following selected registration(s) are not in Registered status: "
+							+ String.join(", ", unregisteredSelections));
+		}
+
+		return generatePdfsForSelections(ctx, selections, trxName);
+	}
+
+	private static List<Integer> uniquePositiveIds(List<Integer> ids)
+	{
+		if (ids == null || ids.isEmpty())
+		{
+			return List.of();
+		}
+		return ids.stream().filter(id -> id != null && id > 0).distinct().toList();
+	}
+
+	private static List<File> generatePdfsForSelections(
+			Properties ctx, List<LearnerProgramme> selections, String trxName)
+	{
+		// Group selections by (Company/SDP, Programme) so learners sharing both appear in one combined letter.
+		Map<LetterGroupKey, List<LearnerProgramme>> groups = new LinkedHashMap<>();
 		for (LearnerProgramme item : selections)
 		{
+			int sdpId = resolveSdpId(ctx, item.learner(), item.prog());
+			String progName = resolveProgrammeName(item.prog());
+			groups.computeIfAbsent(new LetterGroupKey(sdpId, progName), k -> new ArrayList<>()).add(item);
+		}
+
+		List<File> pdfFiles = new ArrayList<>();
+		Set<String> usedNames = new HashSet<>();
+		int groupIndex = 0;
+		for (List<LearnerProgramme> group : groups.values())
+		{
+			groupIndex++;
 			File pdfFile;
 			try
 			{
-				pdfFile = createRegistrationLetterPdf(ctx, item.learner(), item.prog(), trxName);
+				String uniqueSuffix = null;
+				if (groups.size() > 1)
+				{
+					String baseName = buildLetterFileName(group, null);
+					if (!usedNames.add(baseName))
+					{
+						uniqueSuffix = String.valueOf(groupIndex);
+					}
+				}
+				pdfFile = createRegistrationLetterPdf(ctx, group, trxName, uniqueSuffix);
 			}
 			catch (Exception e)
 			{
@@ -505,18 +599,22 @@ public class ZZLearnerUtil
 			}
 			if (pdfFile == null || !pdfFile.exists())
 			{
-				throw new AdempiereException("Failed to generate Registration Confirmation Letter PDF for "
-						+ formatLearnerLabel(item.learner()));
+				LearnerProgramme first = group.get(0);
+				String label = first.learner() != null ? formatLearnerLabel(first.learner())
+						: ("ID=" + (first.prog() != null ? first.prog().get_ID() : 0));
+				throw new AdempiereException("Failed to generate Registration Confirmation Letter PDF for " + label);
 			}
 			pdfFiles.add(pdfFile);
 		}
 		return pdfFiles;
 	}
 
-	private static File createRegistrationLetterPdf(Properties ctx, X_ZZLearner learner, PO prog, String trxName)
+	private static File createRegistrationLetterPdf(
+			Properties ctx, List<LearnerProgramme> entries, String trxName, String uniqueSuffix)
 			throws Exception
 	{
-		int sdpId = resolveSdpId(ctx, learner, prog);
+		LearnerProgramme primary = entries.get(0);
+		int sdpId = resolveSdpId(ctx, primary.learner(), primary.prog());
 		String sdpName = "";
 		String sdpSearchKey = "";
 		if (sdpId > 0)
@@ -534,7 +632,7 @@ public class ZZLearnerUtil
 		jasperParams.put("SDPName", sdpName);
 		jasperParams.put("SDPSearchKey", sdpSearchKey);
 		jasperParams.put("DatePrinted", sdf.format(new Date()));
-		jasperParams.put("ProgrammeName", resolveProgrammeName(prog));
+		jasperParams.put("ProgrammeName", resolveProgrammeName(primary.prog()));
 		jasperParams.put("CompanyName", (sdpName + " " + sdpSearchKey).trim());
 
 		final String reportPath = "/za/co/ntier/wsp_atr/report/jrxmls/";
@@ -551,18 +649,24 @@ public class ZZLearnerUtil
 		jasperParams.put("RESOURCE_DIR", "za/co/ntier/wsp_atr/report/jrxmls/");
 		jasperParams.put(JRParameter.REPORT_CLASS_LOADER, ZZLearnerUtil.class.getClassLoader());
 
-		String idNo = getIDOrPassportNo(prog, learner);
-		Timestamp startTs = getTimestampColumn(prog, I_ZZLearnerLearnership.COLUMNNAME_ZZCommencementDate);
-		Timestamp endTs = getTimestampColumn(prog, I_ZZLearnerLearnership.COLUMNNAME_ZZCompletionDate);
-		Timestamp regTs = resolveRegistrationTimestamp(learner, prog);
+		List<Map<String, ?>> rows = new ArrayList<>();
+		for (LearnerProgramme entry : entries)
+		{
+			X_ZZLearner entryLearner = entry.learner();
+			PO entryProg = entry.prog();
+			Timestamp startTs = getTimestampColumn(entryProg, I_ZZLearnerLearnership.COLUMNNAME_ZZCommencementDate);
+			Timestamp endTs = getTimestampColumn(entryProg, I_ZZLearnerLearnership.COLUMNNAME_ZZCompletionDate);
+			Timestamp regTs = resolveRegistrationTimestamp(entryLearner, entryProg);
 
-		Map<String, Object> row = new HashMap<>();
-		row.put("LearnerName", getLearnerFirstName(prog, learner));
-		row.put("LearnerSurname", getLearnerSurname(prog, learner));
-		row.put("LearnerIDNo", idNo);
-		row.put("StartDate", startTs != null ? sdf.format(startTs) : "");
-		row.put("EndDate", endTs != null ? sdf.format(endTs) : "");
-		row.put("RegistrationDate", sdf.format(regTs));
+			Map<String, Object> row = new HashMap<>();
+			row.put("LearnerName", getLearnerFirstName(entryProg, entryLearner));
+			row.put("LearnerSurname", getLearnerSurname(entryProg, entryLearner));
+			row.put("LearnerIDNo", getIDOrPassportNo(entryProg, entryLearner));
+			row.put("StartDate", startTs != null ? sdf.format(startTs) : "");
+			row.put("EndDate", endTs != null ? sdf.format(endTs) : "");
+			row.put("RegistrationDate", sdf.format(regTs));
+			rows.add(row);
+		}
 
 		JasperReport jasperReport = loadRegistrationLetterReport(reportPath);
 		if (jasperReport == null)
@@ -570,24 +674,45 @@ public class ZZLearnerUtil
 			return null;
 		}
 
-		JasperPrint print = JasperFillManager.fillReport(jasperReport, jasperParams, new JRMapCollectionDataSource(List.of(row)));
+		JasperPrint print = JasperFillManager.fillReport(jasperReport, jasperParams, new JRMapCollectionDataSource(rows));
 		File tempDir = new File(System.getProperty("java.io.tmpdir"),
 				"reg_confirm_" + System.currentTimeMillis() + "_" + System.nanoTime());
 		tempDir.mkdirs();
 
-		if (Util.isEmpty(idNo) && prog != null)
-		{
-			idNo = String.valueOf(prog.get_ID());
-		}
-		if (Util.isEmpty(idNo) && learner != null)
-		{
-			idNo = String.valueOf(learner.get_ID());
-		}
-		String safeIdNo = Util.isEmpty(idNo) ? "learner" : idNo.replaceAll("[\\\\/:*?\"<>|]", "_");
-
-		File pdfFile = new File(tempDir, "Registration_Confirmation_Letter_" + safeIdNo + ".pdf");
+		File pdfFile = new File(tempDir, buildLetterFileName(entries, uniqueSuffix));
 		JasperExportManager.exportReportToPdfFile(print, pdfFile.getAbsolutePath());
 		return pdfFile;
+	}
+
+	private static String buildLetterFileName(List<LearnerProgramme> entries, String uniqueSuffix)
+	{
+		String suffixPart;
+		if (entries.size() == 1)
+		{
+			LearnerProgramme single = entries.get(0);
+			String idNo = getIDOrPassportNo(single.prog(), single.learner());
+			suffixPart = sanitizeFilePart(idNo, single.prog(), single.learner());
+		}
+		else
+		{
+			suffixPart = entries.size() + "_Learners";
+		}
+		return "Registration_Confirmation_Letter_" + suffixPart
+				+ (!Util.isEmpty(uniqueSuffix, true) ? "_" + uniqueSuffix : "") + ".pdf";
+	}
+
+	private static String sanitizeFilePart(String idNo, PO prog, X_ZZLearner learner)
+	{
+		String value = idNo;
+		if (Util.isEmpty(value) && prog != null)
+		{
+			value = String.valueOf(prog.get_ID());
+		}
+		if (Util.isEmpty(value) && learner != null)
+		{
+			value = String.valueOf(learner.get_ID());
+		}
+		return Util.isEmpty(value) ? "learner" : value.replaceAll("[\\\\/:*?\"<>|]", "_");
 	}
 
 	private static JasperReport loadRegistrationLetterReport(String reportPath) throws Exception
@@ -621,6 +746,10 @@ public class ZZLearnerUtil
 	{
 		int sdpId = (prog != null && prog.get_ColumnIndex(I_ZZLearnerLearnership.COLUMNNAME_ZZ_SDP_ID) >= 0)
 				? prog.get_ValueAsInt(I_ZZLearnerLearnership.COLUMNNAME_ZZ_SDP_ID) : 0;
+		if (sdpId <= 0 && prog != null && prog.get_ColumnIndex(I_ZZLearnerDGProgramme.COLUMNNAME_ZZ_Agent_ID) >= 0)
+		{
+			sdpId = prog.get_ValueAsInt(I_ZZLearnerDGProgramme.COLUMNNAME_ZZ_Agent_ID);
+		}
 		if (sdpId <= 0 && learner != null && learner.getZZ_SDPAdmin_ID() > 0 && ctx != null)
 		{
 			MUser adminUser = MUser.get(ctx, learner.getZZ_SDPAdmin_ID());
@@ -643,16 +772,22 @@ public class ZZLearnerUtil
 
 	private static Timestamp resolveRegistrationTimestamp(X_ZZLearner learner, PO prog)
 	{
-		Timestamp regTs = getTimestampColumn(prog, I_ZZLearnerLearnership.COLUMNNAME_ZZRegistrationDate);
-		if (regTs == null)
-		{
-			regTs = getTimestampColumn(prog, I_ZZLearnerLearnership.COLUMNNAME_ZZ_DateRegistered);
-		}
+		Timestamp regTs = findRegistrationDate(prog);
 		if (regTs == null && learner != null)
 		{
 			regTs = learner.getZZ_DateRegistered();
 		}
 		return regTs != null ? regTs : new Timestamp(System.currentTimeMillis());
+	}
+
+	private static Timestamp findRegistrationDate(PO prog)
+	{
+		Timestamp ts = getTimestampColumn(prog, I_ZZLearnerLearnership.COLUMNNAME_ZZRegistrationDate);
+		if (ts != null)
+		{
+			return ts;
+		}
+		return getTimestampColumn(prog, I_ZZLearnerLearnership.COLUMNNAME_ZZ_DateRegistered);
 	}
 
 	private static String formatLearnerLabel(X_ZZLearner learner)
@@ -920,23 +1055,31 @@ public class ZZLearnerUtil
 
 	private static Timestamp getEffectiveRegistrationTimestamp(PO prog)
 	{
-		Timestamp ts = getTimestampColumn(prog, I_ZZLearnerLearnership.COLUMNNAME_ZZRegistrationDate);
-		if (ts == null)
-		{
-			ts = getTimestampColumn(prog, I_ZZLearnerLearnership.COLUMNNAME_ZZ_DateRegistered);
-		}
+		Timestamp ts = findRegistrationDate(prog);
 		return ts != null ? ts : prog.getCreated();
 	}
 
 	private static boolean isLaterProgramme(PO candidate, Timestamp candidateTs, PO current, Timestamp currentTs)
 	{
-		Comparator<Timestamp> nullsFirstTs = Comparator.nullsFirst(Comparator.naturalOrder());
-		int cmp = nullsFirstTs.compare(candidateTs, currentTs);
+		int cmp = compareTimestamps(candidateTs, currentTs);
 		if (cmp != 0)
 		{
 			return cmp > 0;
 		}
-		return nullsFirstTs.compare(candidate.getCreated(), current.getCreated()) > 0;
+		return compareTimestamps(candidate.getCreated(), current.getCreated()) > 0;
+	}
+
+	private static int compareTimestamps(Timestamp left, Timestamp right)
+	{
+		if (left == right)
+		{
+			return 0;
+		}
+		if (left == null)
+		{
+			return -1;
+		}
+		return right == null ? 1 : left.compareTo(right);
 	}
 
 	/**
