@@ -229,7 +229,7 @@ public class WspAtrUploadsService {
 
         // A parent may only submit once all of its separate-WSP-ATR children have submitted -
         // the same rule the consolidated report applies (WspAtrRowUiBuilder.startReport). A
-        // non-parent has no ZZ_WSP_ATR_Sub_Levy_Orgs rows, so this returns empty and has no effect.
+        // non-parent has no separate-WSP-ATR links, so this returns empty and has no effect.
         List<String> pendingChildren = repo.findChildOrgsNotSubmitted(submittedId);
         if (!pendingChildren.isEmpty()) {
             submitButtonMsg = "Child organisation(s) have not submitted their WSP-ATR: "
