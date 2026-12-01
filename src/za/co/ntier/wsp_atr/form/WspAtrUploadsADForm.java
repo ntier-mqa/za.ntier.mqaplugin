@@ -378,10 +378,12 @@ public class WspAtrUploadsADForm extends ADForm implements EventListener<Event> 
     }
 
     /**
-     * An organisation only counts as a parent for WSP/ATR upload purposes when it has at least one
-     * active, approved child linked to it AND that linkage is flagged ZZ_Parent_Uploads = 'Y'.
-     * Children that are not flagged upload and submit on their own, so they must not turn their
-     * parent into an uploading parent.
+     * An organisation counts as a (consolidating) parent for WSP/ATR upload purposes when it has
+     * at least one active child linked to it whose linkage is stored ZZ_Parent_Uploads = 'N'
+     * ("Separate WSP-ATR? = Yes").
+     *
+     * Childhood is decided by ZZOrganisationLinkage alone. The child's own SDF organisation is
+     * NOT consulted: it may not exist yet, or not be approved yet, and the child is still a child.
      *
      * ZZ_Parent_Uploads is a nullable Yes/No list column, so NULL is read as 'N'.
      */
@@ -391,14 +393,13 @@ public class WspAtrUploadsADForm extends ADForm implements EventListener<Event> 
                 + "FROM adempiere.zzsdforganisation parent_so "
                 + "JOIN adempiere.zzorganisationlinkage l "
                 + "  ON l.bpartner_parent_id = parent_so.c_bpartner_id "
-                + "JOIN adempiere.zzsdforganisation child_so "
-                + "  ON child_so.c_bpartner_id = l.c_bpartner_id "
+                + "JOIN adempiere.c_bpartner child_bp "
+                + "  ON child_bp.c_bpartner_id = l.c_bpartner_id "
                 + "WHERE parent_so.zzsdforganisation_id = ? "
                 + "  AND parent_so.isactive = 'Y' "
-                + "  AND child_so.isactive = 'Y' "
-                + "  AND l.isactive = 'Y' "
                 + "  AND COALESCE(parent_so.zz_docstatus, '') = 'AP' "
-                + "  AND COALESCE(child_so.zz_docstatus, '') = 'AP' "
+                + "  AND l.isactive = 'Y' "
+                + "  AND child_bp.isactive = 'Y' "
                 // Stored 'N' = "Separate WSP-ATR? = Yes" - a child that submits its own return
                 // for the parent to consolidate. Children the parent uploads for (stored 'Y')
                 // are already covered by the parent's own figures and do not make it a
@@ -426,9 +427,12 @@ public class WspAtrUploadsADForm extends ADForm implements EventListener<Event> 
     }
 
     /**
-     * Only children flagged ZZ_Parent_Uploads = 'Y' may trigger the creation/display of the
-     * parent's upload row. An unflagged child that imports its own data submits in its own right
-     * and must not pull the parent onto this form.
+     * Only separate-WSP-ATR children (stored ZZ_Parent_Uploads = 'N') may trigger the
+     * creation/display of the parent's upload row - see isParentOrganisation above.
+     *
+     * Submissions hang off an SDF organisation, so the child's SDF org is joined here only to find
+     * its submissions. Its approval status is not checked: an imported submission is evidence
+     * enough. A child with no SDF org has no submission and is simply skipped.
      */
     private boolean anyChildHasImportedStatus(int zzSdfOrganisationId, String trxName) {
         final String sql =
@@ -440,10 +444,8 @@ public class WspAtrUploadsADForm extends ADForm implements EventListener<Event> 
                 + "  ON child_so.c_bpartner_id = l.c_bpartner_id "
                 + "WHERE parent_so.zzsdforganisation_id = ? "
                 + "  AND parent_so.isactive = 'Y' "
-                + "  AND child_so.isactive = 'Y' "
-                + "  AND l.isactive = 'Y' "
                 + "  AND COALESCE(parent_so.zz_docstatus, '') = 'AP' "
-                + "  AND COALESCE(child_so.zz_docstatus, '') = 'AP' "
+                + "  AND l.isactive = 'Y' "
                 // Separate-WSP-ATR children only - see isParentOrganisation above.
                 + "  AND COALESCE(l.zz_parent_uploads, 'N') = 'N'";
 

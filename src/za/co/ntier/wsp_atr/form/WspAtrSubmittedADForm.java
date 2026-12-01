@@ -1296,7 +1296,8 @@ public class WspAtrSubmittedADForm extends ADForm implements EventListener<Event
 						+ "   JOIN children_bp cb "
 						+ "     ON cb.child_bp = so.c_bpartner_id "
 						+ "   WHERE so.isactive = 'Y'"
-						+ "   and so.zz_docStatus <> 'UnSdfOrg' "  // Unlinked
+						// COALESCE: a plain <> drops orgs whose status is NULL.
+						+ "   and COALESCE(so.zz_docStatus, '') <> 'UnSdfOrg' "  // Unlinked
 						+ ") "
 						+ "SELECT zzsdforganisation_id "
 						+ "FROM children_orgs "

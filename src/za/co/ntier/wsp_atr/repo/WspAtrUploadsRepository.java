@@ -128,12 +128,13 @@ public class WspAtrUploadsRepository {
             + " AND EXISTS ( "
             + "       SELECT 1 "
             + "       FROM adempiere.zzorganisationlinkage l "
-            + "       JOIN adempiere.zzsdforganisation child_so "
-            + "         ON child_so.c_bpartner_id = l.c_bpartner_id "
+            // Childhood comes from the linkage alone - the child's SDF organisation may not
+            // exist (or be approved) yet.
+            + "       JOIN adempiere.c_bpartner child_bp "
+            + "         ON child_bp.c_bpartner_id = l.c_bpartner_id "
             + "       WHERE l.bpartner_parent_id = bp.c_bpartner_id "
             + "         AND l.isactive = 'Y' "
-            + "         AND child_so.isactive = 'Y' "
-            + "         AND COALESCE(child_so.zz_docstatus, '') = 'AP' "
+            + "         AND child_bp.isactive = 'Y' "
             // Stored 'N' = "Separate WSP-ATR? = Yes" - the children that file their own returns
             // and are therefore what a consolidation is made of.
             + "         AND COALESCE(l.zz_parent_uploads, 'N') = 'N' "
@@ -294,15 +295,13 @@ public class WspAtrUploadsRepository {
             + "FROM adempiere.zzsdforganisation child_so "
             + "JOIN adempiere.zzorganisationlinkage l "
             + "  ON l.c_bpartner_id = child_so.c_bpartner_id "
-            + "JOIN adempiere.zzsdforganisation parent_so "
-            + "  ON parent_so.c_bpartner_id = l.bpartner_parent_id "
+            // Childhood comes from the linkage alone: neither this org's approval status nor the
+            // parent's SDF organisation decides it. child_so is only used to reach the BP.
+            + "JOIN adempiere.c_bpartner parent_bp "
+            + "  ON parent_bp.c_bpartner_id = l.bpartner_parent_id "
             + "WHERE child_so.zzsdforganisation_id = ? "
             + "  AND l.isactive = 'Y' "
-            + "  AND l.bpartner_parent_id IS NOT NULL "
-            + "  AND child_so.isactive = 'Y' "
-            + "  AND parent_so.isactive = 'Y' "
-            + "  AND COALESCE(child_so.zz_docstatus, '') = 'AP' "
-            + "  AND COALESCE(parent_so.zz_docstatus, '') = 'AP' "
+            + "  AND parent_bp.isactive = 'Y' "
             + "  AND COALESCE(l.zz_parent_uploads, 'N') = 'Y' "
             + "LIMIT 1";
 
@@ -312,12 +311,15 @@ public class WspAtrUploadsRepository {
     /**
      * SDL numbers of this parent's separate-WSP-ATR children that have not yet SUBMITTED.
      *
-     * The children come from ZZ_WSP_ATR_Sub_Levy_Orgs - the consolidation set, i.e. children
-     * whose linkage is stored ZZ_Parent_Uploads = 'N' ("Separate WSP-ATR? = Yes"), kept in step
-     * with the flag by the model validator. Children the parent uploads for are not in there and
-     * are irrelevant here: their figures already sit inside the parent's own return. A non-parent
-     * submission has no rows at all, so this returns empty without needing an "is this a parent"
-     * test.
+     * The children come straight from ZZOrganisationLinkage - links stored ZZ_Parent_Uploads = 'N'
+     * ("Separate WSP-ATR? = Yes"). Deliberately NOT from ZZ_WSP_ATR_Sub_Levy_Orgs: that table holds
+     * SDF organisations, so a child whose SDF organisation has not been created yet would be
+     * missing from it and would silently stop blocking the parent. Such a child has not submitted
+     * and must be listed. Its submission, once it exists, is found through any of its SDF orgs.
+     *
+     * Children the parent uploads for (stored 'Y') are irrelevant here: their figures already sit
+     * inside the parent's own return. A non-parent has no 'N' links, so this returns empty without
+     * needing an "is this a parent" test.
      *
      * "Submitted" is deliberately STRICTER than the status set the consolidated report itself
      * uses to pull child data (AbstractReportSectionBuilder, which also accepts Imported and
@@ -329,19 +331,25 @@ public class WspAtrUploadsRepository {
      */
     public List<String> findChildOrgsNotSubmitted(int parentSubmittedId) {
         String sql =
-            "SELECT bp.value "
-            + "FROM adempiere.zz_wsp_atr_sub_levy_orgs slo "
-            + "JOIN adempiere.zzsdforganisation so "
-            + "  ON so.zzsdforganisation_id = slo.zzsdforganisation_id "
+            // DISTINCT: the same parent/child pair can be linked more than once.
+            "SELECT DISTINCT bp.value "
+            + "FROM adempiere.zz_wsp_atr_submitted ps "
+            + "JOIN adempiere.zzsdforganisation pso "
+            + "  ON pso.zzsdforganisation_id = ps.zzsdforganisation_id "
+            + "JOIN adempiere.zzorganisationlinkage l "
+            + "  ON l.bpartner_parent_id = pso.c_bpartner_id "
             + "JOIN adempiere.c_bpartner bp "
-            + "  ON bp.c_bpartner_id = so.c_bpartner_id "
-            + "JOIN adempiere.zz_wsp_atr_submitted ps "
-            + "  ON ps.zz_wsp_atr_submitted_id = slo.zz_wsp_atr_submitted_id "
-            + "WHERE slo.zz_wsp_atr_submitted_id = ? "
+            + "  ON bp.c_bpartner_id = l.c_bpartner_id "
+            + "WHERE ps.zz_wsp_atr_submitted_id = ? "
+            + "  AND l.isactive = 'Y' "
+            + "  AND bp.isactive = 'Y' "
+            + "  AND COALESCE(l.zz_parent_uploads, 'N') = 'N' "
             + "  AND NOT EXISTS ( "
             + "        SELECT 1 "
             + "        FROM adempiere.zz_wsp_atr_submitted s "
-            + "        WHERE s.zzsdforganisation_id = slo.zzsdforganisation_id "
+            + "        JOIN adempiere.zzsdforganisation so "
+            + "          ON so.zzsdforganisation_id = s.zzsdforganisation_id "
+            + "        WHERE so.c_bpartner_id = l.c_bpartner_id "
             + "          AND s.isactive = 'Y' "
             // Same financial year as the parent's submission - a child's submission from a
             // previous year must not count as submitted for this one.
