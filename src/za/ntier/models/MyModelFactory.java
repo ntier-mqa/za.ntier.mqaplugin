@@ -51,6 +51,8 @@ import za.co.ntier.wsp_atr.models.X_ZZ_WSP_Employees;
 import za.co.ntier.api.model.I_C_BP_OC;
 import za.co.ntier.api.model.I_ZZ_Allocation_Offer;
 import za.co.ntier.api.model.I_ZZ_Allocation_Intake_Plan;
+import za.co.ntier.api.model.I_ZZ_TrancheLine;
+import za.co.ntier.api.model.I_ZZ_Tranches;
 import za.co.ntier.api.model.X_ZZ_Allocation_Intake_Plan;
 
 @Component(
@@ -132,6 +134,8 @@ public class MyModelFactory implements IModelFactory {
         register(I_ZZLearnerDGProgramme.Table_Name, MZZLearnerDGProgramme.class);
         register(I_ZZ_Allocation_Offer.Table_Name, MZZAllocationOffer.class);
         register(I_ZZ_Allocation_Intake_Plan.Table_Name, X_ZZ_Allocation_Intake_Plan.class);
+        register(I_ZZ_Tranches.Table_Name, MZZTranches.class);
+        register(I_ZZ_TrancheLine.Table_Name, MZZTrancheLine.class);
     }
 
     private static void register(String tableName, Class<? extends PO> modelClass) {
