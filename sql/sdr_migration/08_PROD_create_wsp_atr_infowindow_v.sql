@@ -23,7 +23,10 @@ CREATE OR REPLACE VIEW zz_wsp_atr_infowindow_v AS
             WHEN bp.zz_number_of_employees >= 150::numeric THEN 'Large'::text
             ELSE 'Unknown'::text
         END AS numberemployees,
-    concat_ws(' '::text, sdf.zzfirstname, sdf.zzsurname) AS name_surname,
+    -- SDF names live on AD_User since webform b7607d2; fall back to ZZSdf for old records
+    concat_ws(' '::text,
+        COALESCE(NULLIF(TRIM(usr.zzfirstname), ''), sdf.zzfirstname),
+        COALESCE(NULLIF(TRIM(usr.zzsurname), ''), sdf.zzsurname)) AS name_surname,
     usr.phone,
     usr.email,
     bpl.c_region_id,
@@ -96,3 +99,22 @@ CREATE OR REPLACE VIEW zz_wsp_atr_infowindow_v AS
 
 -- verify
 SELECT count(*) AS rows_in_view FROM zz_wsp_atr_infowindow_v;
+
+SELECT pg_get_viewdef('zz_wsp_atr_infowindow_v'::regclass, true) LIKE '%usr.zzfirstname%' AS names_from_ad_user,
+       count(*) FILTER (WHERE TRIM(name_surname) = '') AS blank_names
+FROM zz_wsp_atr_infowindow_v;
+
+
+SELECT v.documentno, v.zz_sdl_no, v.name AS organisation,
+       v.ad_user_id, u.name AS user_name, v.email, v.phone
+FROM zz_wsp_atr_infowindow_v v
+JOIN ad_user u ON u.ad_user_id = v.ad_user_id
+WHERE TRIM(v.name_surname) = '';
+
+SELECT u.ad_user_id, u.value, u.name, u.created, cu.name AS created_by
+FROM ad_user u
+LEFT JOIN ad_user cu ON cu.ad_user_id = u.createdby
+WHERE u.ad_user_id IN (1002068, 1002079, 1002080, 1002084);
+
+
+

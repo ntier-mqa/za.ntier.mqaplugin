@@ -30,6 +30,7 @@ See `docs/SDR_UAT_to_Prod_Migration_Plan.md` for the overall plan and `docs/SDR_
 | 14 | Both | `14_BOTH_value_lookup_check.sql` | Processes, SysConfig and messages the code finds by name instead of UUID (04 does not cover these) |
 | 15 | Both | `15_BOTH_wsp_submission_checks.sql` | Verify query reasons (process parameters) and the parent/child data behind the WSP-ATR Submissions buttons |
 | 16 | Both | `16_BOTH_query_reason_displaylogic_fix.sql` | Fix: query-reason params use `@Approve:N@` / `@Recommend:N@` / `@Verify:N@` so they show on Verify = No (then Cache Reset + re-login) |
+| 17 | Prod | `17_PROD_hide_broken_lookups.sql` | **Writes.** Hides BP (MQA) tabs and single fields whose lookup table (Learner / QA allocation module) is not on Prod, so windows stop throwing the `getLookup_TableDir` NPE. R1 re-activates them |
 
 **Pasting:** in the UAT result, click the `paste_line` column header, press Ctrl+C, then paste between the
 `PASTE HERE` markers in the Prod script. If the result shows "200 rows (more…)", press **Fetch all rows** first.
