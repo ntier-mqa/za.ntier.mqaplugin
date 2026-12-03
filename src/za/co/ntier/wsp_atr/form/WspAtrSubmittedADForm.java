@@ -333,6 +333,12 @@ public class WspAtrSubmittedADForm extends ADForm implements EventListener<Event
 			throw new AdempiereException("File Name cannot start with Error, please rename and try again");
 		}
 
+		// Uploads are for the user's own Primary links only (Secondary SDFs are view-only).
+		List<SdfOrgRow> allowedOrgs = getSdfOrganisationsForUser();
+		if (allowedOrgs == null || allowedOrgs.stream().noneMatch(o -> o.zzSdfOrganisationId == org.zzSdfOrganisationId)) {
+			throw new AdempiereException("Upload not allowed: only the Primary SDF of " + org.orgName + " may upload.");
+		}
+
 		// A child organisation whose linkage is flagged ZZ_Parent_Uploads = 'Y' ("Separate
 		// WSP-ATR? = No" on the SDR form) does not submit a WSP-ATR of its own - its parent
 		// includes its figures. getSdfOrganisationsForUser() already keeps it out of the picker;
@@ -557,18 +563,39 @@ public class WspAtrSubmittedADForm extends ADForm implements EventListener<Event
 
 		int adUserId = Env.getAD_User_ID(Env.getCtx());
 
+		// Only a Primary SDF may upload, so the button is disabled for a user with no organisation
+		// to pick (e.g. a Secondary-only SDF). promptForOrganisationThenUpload() still refuses.
+		List<SdfOrgRow> uploadOrgs = getSdfOrganisationsForUser();
+		btnUpload.setDisabled(uploadOrgs == null || uploadOrgs.isEmpty());
+
+		// A submission hangs off the uploading SDF's own ZZSdfOrganisation row, which is per SDF
+		// per organisation. So besides the user's own submissions, a Secondary SDF (link Approved
+		// or Pending) is shown the organisation's submissions by matching on C_BPartner_ID.
+		// Those rows are view-only - see addRow(readOnly).
 		String sql =
 				"SELECT s.ZZ_WSP_ATR_Submitted_ID, s.SubmittedDate, s.FileName, " +
-						"       s.ZZ_Import_Submitted_Data, (zz_sdl_no || '-' || orgname), s.ZZ_DocStatus " +
+				"       s.ZZ_Import_Submitted_Data, (bp.value || '-' || bp.name), s.ZZ_DocStatus, " +
+				"       CASE WHEN EXISTS (SELECT 1 FROM adempiere.zzsdforganisation_v own " +
+				"                         WHERE own.zzsdforganisation_v_id = s.ZZSDFOrganisation_ID " +
+				"                           AND own.ad_user_id = ?) " +
+				"            THEN 'N' ELSE 'Y' END AS read_only " +
+				"FROM ZZ_WSP_ATR_Submitted s " +
+				"JOIN adempiere.zzsdforganisation so ON so.zzsdforganisation_id = s.ZZSDFOrganisation_ID " +
+				"JOIN adempiere.c_bpartner bp ON bp.c_bpartner_id = so.c_bpartner_id " +
+				"WHERE EXISTS (SELECT 1 FROM adempiere.zzsdforganisation_v own " +
+				"              WHERE own.zzsdforganisation_v_id = s.ZZSDFOrganisation_ID " +
+				"                AND own.ad_user_id = ?) " +
+				"   OR EXISTS (SELECT 1 FROM adempiere.zzsdforganisation_v sec " +
+				"              WHERE sec.c_bpartner_id = so.c_bpartner_id " +
+				"                AND sec.ad_user_id = ? " +
+				"                AND sec.isactive = 'Y' " +
+				"                AND sec.zzsdfroletype = ? " +
+				"                AND COALESCE(sec.zz_docstatus, '') IN ('AP', 'PE')) " +
+				"ORDER BY s.ZZ_WSP_ATR_Submitted_ID DESC";
 
-	        "FROM ZZ_WSP_ATR_Submitted s " +
-	        "LEFT JOIN adempiere.zzsdforganisation_v v " +
-	        "  ON v.zzsdforganisation_v_id = s.ZZSDFOrganisation_ID " +
-	        "WHERE v.ad_user_id = ? " +
-	        "ORDER BY s.ZZ_WSP_ATR_Submitted_ID DESC";
 
-
-		List<List<Object>> rows = org.compiere.util.DB.getSQLArrayObjectsEx(null, sql, adUserId);
+		List<List<Object>> rows = org.compiere.util.DB.getSQLArrayObjectsEx(null, sql,
+				adUserId, adUserId, adUserId, X_ZZSdfOrganisation.ZZSDFROLETYPE_SecondarySDF);
 
 		if (rows == null)
 			return;
@@ -584,8 +611,9 @@ public class WspAtrSubmittedADForm extends ADForm implements EventListener<Event
 			String statusCode = (String) r.get(5);
 
 			String status = statusLabel(statusCode);
+			boolean readOnly = "Y".equals(r.get(6));
 
-			addRow(id, orgName, submittedDate, uploaded, latestError, status);
+			addRow(id, orgName, submittedDate, uploaded, latestError, status, readOnly);
 
 			// Show history (previously uploaded) files beneath the current row
 			List<List<Object>> histRows = DB.getSQLArrayObjectsEx(null,
@@ -622,7 +650,11 @@ public class WspAtrSubmittedADForm extends ADForm implements EventListener<Event
 
 
 
-	private void addRow(int id, String orgName, Timestamp submittedDate, String uploaded, String latestError, String status) {
+	/**
+	 * @param readOnly the row is shown to a Secondary SDF of the organisation, who may only see
+	 *                 its status - no actions (not even Download Error) are offered.
+	 */
+	private void addRow(int id, String orgName, Timestamp submittedDate, String uploaded, String latestError, String status, boolean readOnly) {
 
 		ListItem item = new ListItem();
 		item.setValue(Integer.valueOf(id)); // keep ID as row value for actions
@@ -644,7 +676,11 @@ public class WspAtrSubmittedADForm extends ADForm implements EventListener<Event
 		hb.setSpacing("8px");
 
 
-		if (!Util.isEmpty(latestError, true)) {
+		if (readOnly) {
+			Label viewOnly = new Label("View only (Secondary SDF)");
+			viewOnly.setStyle("color:#555;");
+			hb.appendChild(viewOnly);
+		} else if (!Util.isEmpty(latestError, true)) {
 			org.adempiere.webui.component.Button dlBtn =
 					new org.adempiere.webui.component.Button("Download Error");
 
