@@ -153,10 +153,6 @@ public class WspAtrUploadsADForm extends ADForm implements EventListener<Event> 
         list.getItems().clear();
 
         List<SdfOrgRow> orgs = getSdfOrganisationsForUser();
-        if (orgs == null || orgs.isEmpty()) {
-            return;
-        }
-
         for (SdfOrgRow org : orgs) {
             MZZWSPATRSubmitted submitted = getOrCreateSubmittedForOrg(org);
             if (submitted == null || submitted.get_ID() <= 0) {
@@ -167,6 +163,99 @@ public class WspAtrUploadsADForm extends ADForm implements EventListener<Event> 
 
             list.appendChild(buildRow(submitted, org.zzSdfOrganisationId, org.displayName));
         }
+
+        // Organisations where this user is a Secondary SDF: status only, nothing else.
+        for (Object[] sec : getSecondarySubmissionsForUser()) {
+            list.appendChild(buildReadOnlyRow(
+                    new MZZWSPATRSubmitted(ctx, (Integer) sec[0], null), (String) sec[1]));
+        }
+    }
+
+    /**
+     * Latest displayable submission of each organisation the user is linked to as a Secondary SDF
+     * (link Approved or Pending), as {submittedId, displayName}.
+     *
+     * The submission belongs to the Primary SDF's own ZZSdfOrganisation row, so it is found via the
+     * organisation (C_BPartner_ID). Nothing is ever created here - unlike getOrCreateSubmittedForOrg,
+     * which may create a parent's Draft - and Draft submissions are not shown, matching what the
+     * Primary sees for a non-parent. An organisation the user also holds a Primary link to is
+     * already listed by refreshList and is skipped.
+     */
+    private List<Object[]> getSecondarySubmissionsForUser() {
+        final String sql =
+                "SELECT DISTINCT ON (bp.c_bpartner_id) s.zz_wsp_atr_submitted_id, "
+                + "       (bp.value || ' - ' || bp.name) AS display_name "
+                + "FROM adempiere.zzsdforganisation_v sec "
+                + "JOIN adempiere.c_bpartner bp ON bp.c_bpartner_id = sec.c_bpartner_id "
+                + "JOIN adempiere.zzsdforganisation so ON so.c_bpartner_id = sec.c_bpartner_id "
+                + "JOIN adempiere.zz_wsp_atr_submitted s ON s.zzsdforganisation_id = so.zzsdforganisation_id "
+                + "WHERE sec.ad_user_id = ? "
+                + "  AND sec.isactive = 'Y' "
+                + "  AND sec.zzsdfroletype = ? "
+                + "  AND COALESCE(sec.zz_docstatus, '') IN ('AP', 'PE') "
+                + "  AND COALESCE(s.zz_docstatus, '') <> ? "
+                + "  AND NOT EXISTS (SELECT 1 FROM adempiere.zzsdforganisation_v pri "
+                + "                  WHERE pri.c_bpartner_id = sec.c_bpartner_id "
+                + "                    AND pri.ad_user_id = sec.ad_user_id "
+                + "                    AND pri.isactive = 'Y' "
+                + "                    AND pri.zzsdfroletype = ? "
+                + "                    AND COALESCE(pri.zz_docstatus, '') IN ('AP', 'PE')) "
+                + "ORDER BY bp.c_bpartner_id, s.created DESC";
+
+        List<List<Object>> rows = DB.getSQLArrayObjectsEx(null, sql,
+                Env.getAD_User_ID(ctx),
+                X_ZZSdfOrganisation.ZZSDFROLETYPE_SecondarySDF,
+                X_ZZ_WSP_ATR_Submitted.ZZ_DOCSTATUS_Draft,
+                X_ZZSdfOrganisation.ZZSDFROLETYPE_PrimarySDF);
+
+        List<Object[]> result = new ArrayList<>();
+        if (rows == null) {
+            return result;
+        }
+        for (List<Object> r : rows) {
+            result.add(new Object[] { Integer.valueOf(((Number) r.get(0)).intValue()), (String) r.get(1) });
+        }
+        result.sort((x, y) -> String.valueOf(x[1]).compareToIgnoreCase(String.valueOf(y[1])));
+        return result;
+    }
+
+    /**
+     * Row for a Secondary SDF: organisation, date, status and the names of the files the Primary
+     * has uploaded. No Print Report, upload or submit buttons - a Secondary may only read.
+     */
+    private ListItem buildReadOnlyRow(MZZWSPATRSubmitted submitted, String displayName) {
+        Timestamp submittedDate = submitted.getSubmittedDate();
+
+        ListItem item = new ListItem();
+        item.setValue(Integer.valueOf(submitted.getZZ_WSP_ATR_Submitted_ID()));
+        item.appendChild(new ListCell(!Util.isEmpty(displayName, true) ? displayName : ""));
+        item.appendChild(new ListCell(submittedDate != null ? submittedDate.toLocalDateTime().format(TS_FORMAT) : ""));
+        item.appendChild(new ListCell(statusLabel(submitted.getZZ_DocStatus())));
+
+        ListCell actionsCell = new ListCell();
+        org.zkoss.zul.Vlayout v = new org.zkoss.zul.Vlayout();
+        v.setSpacing("6px");
+
+        org.adempiere.webui.component.Label viewOnly =
+                new org.adempiere.webui.component.Label("View only (Secondary SDF)");
+        viewOnly.setStyle("font-weight:bold; color:#555;");
+        v.appendChild(viewOnly);
+
+        for (UploadTypeDef typeDef : UploadTypeDef.values()) {
+            Integer uploadId = repo.findExistingUploadId(submitted.getZZ_WSP_ATR_Submitted_ID(), typeDef.code, null);
+            String fileName = uploadId != null
+                    ? repo.findFirstAttachmentFileName(za.co.ntier.wsp_atr.models.X_ZZ_WSP_ATR_Uploads.Table_ID, uploadId.intValue())
+                    : null;
+            String what = typeDef.initialLabel.replaceFirst("^Upload ", "");
+            org.adempiere.webui.component.Label lbl = new org.adempiere.webui.component.Label(
+                    what + ": " + (!Util.isEmpty(fileName, true) ? fileName : "not uploaded"));
+            lbl.setStyle("color:#555;");
+            v.appendChild(lbl);
+        }
+
+        actionsCell.appendChild(v);
+        item.appendChild(actionsCell);
+        return item;
     }
 
     /**

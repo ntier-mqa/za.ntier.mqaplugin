@@ -271,6 +271,30 @@ public class WspAtrUploadsRepository {
     }
 
     /**
+     * True when the user holds an active Primary SDF link (Approved or Pending) to the organisation
+     * this submission belongs to. Only then may they upload, submit or print for it - a Secondary
+     * SDF of the organisation may view the submission and nothing more.
+     *
+     * Checked against the organisation (C_BPartner_ID) rather than the submission's own
+     * ZZSdfOrganisation row, because that row is per SDF: a replacement Primary has a different one.
+     * Whether a Pending Primary may actually submit is a separate rule (isEligibleToSubmit).
+     */
+    public boolean isPrimarySdfForSubmitted(int submittedId, int adUserId) {
+        final String sql =
+                "SELECT COUNT(1) "
+                + "FROM adempiere.zz_wsp_atr_submitted s "
+                + "JOIN adempiere.zzsdforganisation so ON so.zzsdforganisation_id = s.zzsdforganisation_id "
+                + "JOIN adempiere.zzsdforganisation_v v ON v.c_bpartner_id = so.c_bpartner_id "
+                + "WHERE s.zz_wsp_atr_submitted_id = ? "
+                + "  AND v.ad_user_id = ? "
+                + "  AND v.isactive = 'Y' "
+                + "  AND v.zzsdfroletype = ? "
+                + "  AND COALESCE(v.zz_docstatus, '') IN ('AP', 'PE')";
+        return DB.getSQLValueEx(null, sql, submittedId, adUserId,
+                X_ZZSdfOrganisation.ZZSDFROLETYPE_PrimarySDF) > 0;
+    }
+
+    /**
      * True while the SDF's link request to this organisation is still Pending approval.
      */
     public boolean isSdfLinkPending(int zzSdfOrganisationId) {

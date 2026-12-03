@@ -55,6 +55,8 @@ public class WspAtrUploadsService {
         if (Util.isEmpty(filename, true))
             throw new AdempiereException("File name is empty.");
 
+        assertPrimarySdf(submittedId, "upload documents for");
+
         byte[] data = getMediaBytes(media);
 
         String trxName = Trx.createTrxName("WSPATRUploadDoc");
@@ -100,6 +102,8 @@ public class WspAtrUploadsService {
     }
 
     public void printLatestReportInBackground(int submittedId, boolean consolidatedSubmission, boolean onlySubLevyOrgs) {
+        assertPrimarySdf(submittedId, "print the submission report for");
+
         int reportId = repo.findLatestReportIdForSubmitted(submittedId);
         // if (reportId <= 0) throw new AdempiereException("No ZZ_WSP_ATR_Report found
         // for Submitted ID " + submittedId);
@@ -185,8 +189,25 @@ public class WspAtrUploadsService {
         }
     }
 
+    /**
+     * Server-side enforcement that only the organisation's Primary SDF acts on a submission.
+     * A Secondary SDF is shown the submission read-only with no action buttons, but the rule must
+     * not rest on the UI alone.
+     */
+    private void assertPrimarySdf(int submittedId, String action) {
+        if (!repo.isPrimarySdfForSubmitted(submittedId, Env.getAD_User_ID(ctx))) {
+            throw new AdempiereException("Not allowed: only the Primary SDF may " + action
+                    + " this organisation. A Secondary SDF can view the submission only.");
+        }
+    }
+
     public boolean isEligibleToSubmit(int submittedId) {
         submitButtonMsg = null;
+
+        if (!repo.isPrimarySdfForSubmitted(submittedId, Env.getAD_User_ID(ctx))) {
+            submitButtonMsg = "Only the Primary SDF can submit";
+            return false;
+        }
         int clientId = Env.getAD_Client_ID(ctx);
         int orgId = repo.getSubmittedOrgId(submittedId);
 
