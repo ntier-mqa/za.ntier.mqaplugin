@@ -32,7 +32,7 @@
             LEFT JOIN C_Year y ON y.C_Year_ID = s2.ZZ_FinYear_ID
             WHERE r2.ZZ_WSP_ATR_Report_ID = $P{ZZ_WSP_ATR_Report_ID}), 0) AS atr_year,
   qt.Name AS qualification_type_name,
-  qd.Name AS learning_programme_detail_name,
+  COALESCE(qd.Name, 'Not specified') AS learning_programme_detail_name,
 
   COALESCE(r.zz_african_male_cnt,0)    AS african_male_cnt,
   COALESCE(r.zz_african_female_cnt,0)  AS african_female_cnt,
@@ -60,7 +60,7 @@ LEFT JOIN adempiere.zz_qualification_type_details_ref qd
        ON qd.zz_qualification_type_details_ref_id = r.learning_programme_detail_id
 WHERE r.zz_wsp_atr_report_id = $P{ZZ_WSP_ATR_Report_ID}
   AND r.zz_report_section = '4.2'
-ORDER BY qt.Name, qd.Name]]>
+ORDER BY qt.Name, qd.Name NULLS LAST]]>
 	</queryString>
 	<field name="fiscal_year" class="java.lang.String"/>
 	<field name="atr_year" class="java.lang.Integer"/>
