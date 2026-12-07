@@ -73,31 +73,71 @@
     COALESCE( bl_physical.phone, '')                  AS organisation_tel,
     COALESCE(u.email,'')            AS organisation_email,
 
-    COALESCE(
-      NULLIF(
-        TRIM(CONCAT_WS(', ',
-          loc_physical.address1,
-          loc_physical.address2,
-          loc_physical.city,
-          reg_physical.name
-        )), ''
-      ),
-      ''
-    )                                                             AS organisation_physical_address,
-    COALESCE(NULLIF(loc_physical.postal,''), '')            AS physical_code,
+    -- Address captured by the SDF (webform Maintain Organisation -> ZZPersonAddress) takes
+    -- precedence; fall back to the legacy C_BPartner_Location only when none was captured.
+    CASE WHEN zz_physical.zzpersonaddress_id IS NOT NULL THEN
+      COALESCE(
+        NULLIF(
+          TRIM(CONCAT_WS(', ',
+            NULLIF(TRIM(zz_physical.zzcomplexsectionfarm),''),
+            NULLIF(TRIM(zz_physical.address1),''),
+            NULLIF(TRIM(zz_physical.address2),''),
+            NULLIF(TRIM(zz_physical.address3),''),
+            NULLIF(TRIM(city_zz_physical.name),''),
+            NULLIF(TRIM(COALESCE(reg_zz_physical.name, zz_physical.zzprovince)),'')
+          )), ''
+        ),
+        ''
+      )
+    ELSE
+      COALESCE(
+        NULLIF(
+          TRIM(CONCAT_WS(', ',
+            loc_physical.address1,
+            loc_physical.address2,
+            loc_physical.city,
+            reg_physical.name
+          )), ''
+        ),
+        ''
+      )
+    END                                                           AS organisation_physical_address,
+    CASE WHEN zz_physical.zzpersonaddress_id IS NOT NULL
+      THEN COALESCE(NULLIF(TRIM(zz_physical.postal),''), '')
+      ELSE COALESCE(NULLIF(loc_physical.postal,''), '')
+    END                                                           AS physical_code,
 
-    COALESCE(
-      NULLIF(
-        TRIM(CONCAT_WS(', ',
-          loc_postal.address1,
-          loc_postal.address2,
-          loc_postal.city,
-          reg_postal.name
-        )), ''
-      ),
-      ''
-    )                                                             AS organisation_postal_address,
-    COALESCE(NULLIF(loc_postal.postal,''), '')              AS postal_code,
+    CASE WHEN zz_postal.zzpersonaddress_id IS NOT NULL THEN
+      COALESCE(
+        NULLIF(
+          TRIM(CONCAT_WS(', ',
+            NULLIF(TRIM(zz_postal.zzcomplexsectionfarm),''),
+            NULLIF(TRIM(zz_postal.address1),''),
+            NULLIF(TRIM(zz_postal.address2),''),
+            NULLIF(TRIM(zz_postal.address3),''),
+            NULLIF(TRIM(city_zz_postal.name),''),
+            NULLIF(TRIM(COALESCE(reg_zz_postal.name, zz_postal.zzprovince)),'')
+          )), ''
+        ),
+        ''
+      )
+    ELSE
+      COALESCE(
+        NULLIF(
+          TRIM(CONCAT_WS(', ',
+            loc_postal.address1,
+            loc_postal.address2,
+            loc_postal.city,
+            reg_postal.name
+          )), ''
+        ),
+        ''
+      )
+    END                                                           AS organisation_postal_address,
+    CASE WHEN zz_postal.zzpersonaddress_id IS NOT NULL
+      THEN COALESCE(NULLIF(TRIM(zz_postal.postal),''), '')
+      ELSE COALESCE(NULLIF(loc_postal.postal,''), '')
+    END                                                           AS postal_code,
 
     COALESCE(NULLIF(TRIM(CONCAT_WS(' - ', reg_physical.name, loc_physical.city)),''), '')
                                                                   AS province_municipality,
@@ -169,6 +209,34 @@ LEFT JOIN adempiere.c_location loc_postal
        ON loc_postal.c_location_id = bl_postal.c_location_id
 LEFT JOIN adempiere.c_region reg_postal
        ON reg_postal.c_region_id = loc_postal.c_region_id
+
+LEFT JOIN LATERAL (
+    SELECT pa.*
+    FROM adempiere.zzpersonaddress pa
+    WHERE pa.isactive = 'Y'
+      AND pa.c_bpartner_id = bp.c_bpartner_id
+      AND pa.zzaddresstype = 'Physical'
+    ORDER BY pa.created DESC, pa.zzpersonaddress_id DESC
+    LIMIT 1
+) zz_physical ON true
+LEFT JOIN adempiere.c_city city_zz_physical
+       ON city_zz_physical.c_city_id = zz_physical.c_city_id
+LEFT JOIN adempiere.c_region reg_zz_physical
+       ON reg_zz_physical.c_region_id = zz_physical.c_region_id
+
+LEFT JOIN LATERAL (
+    SELECT pa.*
+    FROM adempiere.zzpersonaddress pa
+    WHERE pa.isactive = 'Y'
+      AND pa.c_bpartner_id = bp.c_bpartner_id
+      AND pa.zzaddresstype = 'Postal'
+    ORDER BY pa.created DESC, pa.zzpersonaddress_id DESC
+    LIMIT 1
+) zz_postal ON true
+LEFT JOIN adempiere.c_city city_zz_postal
+       ON city_zz_postal.c_city_id = zz_postal.c_city_id
+LEFT JOIN adempiere.c_region reg_zz_postal
+       ON reg_zz_postal.c_region_id = zz_postal.c_region_id
 
 LEFT JOIN LATERAL (
     SELECT bd.*
