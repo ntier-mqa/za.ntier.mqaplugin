@@ -139,7 +139,14 @@
       ELSE COALESCE(NULLIF(loc_postal.postal,''), '')
     END                                                           AS postal_code,
 
-    COALESCE(NULLIF(TRIM(CONCAT_WS(' - ', reg_physical.name, loc_physical.city)),''), '')
+    -- Province: SDF-captured physical address (ZZPersonAddress) first, then C_BPartner_Location.
+    -- Municipality: C_BPartner.ZZ_Municipality_District, then the C_BPartner_Location city as before.
+    -- (The SDF address form does not capture a municipality.)
+    COALESCE(NULLIF(TRIM(CONCAT_WS(' - ',
+      COALESCE(NULLIF(TRIM(reg_zz_physical.name),''), NULLIF(TRIM(zz_physical.zzprovince),''),
+               NULLIF(TRIM(reg_physical.name),'')),
+      COALESCE(NULLIF(TRIM(bp.zz_municipality_district),''), NULLIF(TRIM(loc_physical.city),''))
+    )),''), '')
                                                                   AS province_municipality,
 
     COALESCE(NULLIF(bp.zzorganisationtype,''), '')
