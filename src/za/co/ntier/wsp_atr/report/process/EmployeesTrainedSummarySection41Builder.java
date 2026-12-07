@@ -105,8 +105,10 @@ public class EmployeesTrainedSummarySection41Builder extends AbstractReportSecti
             "  SUM(CASE WHEN eq.name ILIKE 'White%'    AND ge.name ILIKE 'Female%' THEN 1 ELSE 0 END) AS white_female, \n" +
             "  SUM(CASE WHEN ge.name ILIKE 'Male%'   THEN 1 ELSE 0 END) AS total_male, \n" +
             "  SUM(CASE WHEN ge.name ILIKE 'Female%' THEN 1 ELSE 0 END) AS total_female, \n" +
-            "  SUM(CASE WHEN dis.value = 'Y' THEN 1 ELSE 0 END) AS disabled_cnt, \n" +
-            "  SUM(CASE WHEN sa.value = 'N' THEN 1 ELSE 0 END) AS nonsa_cnt, \n" +
+            // ZZ_No_Yes_Ref.Value is not reliably 'Y'/'N' (matching on Value alone always counted 0),
+            // so also accept the Name. The word-boundary regex accepts "No"/"Yes" but not "None"/"Not specified".
+            "  SUM(CASE WHEN UPPER(TRIM(dis.value)) IN ('Y','YES') OR dis.name ~* '^\\s*yes\\y' THEN 1 ELSE 0 END) AS disabled_cnt, \n" +
+            "  SUM(CASE WHEN UPPER(TRIM(sa.value)) IN ('N','NO') OR sa.name ~* '^\\s*no\\y' THEN 1 ELSE 0 END) AS nonsa_cnt, \n" +
             "  SUM(CASE \n" +
             "        WHEN mg.birth_year_true ~ '^[0-9]{4}$' \n" +
             "         AND (" + atrYear + " - mg.birth_year_true::int) < 35 THEN 1 ELSE 0 END) AS age_u35, \n" +
