@@ -75,6 +75,11 @@ public abstract class AbstractReportSectionBuilder implements IReportSectionBuil
 	        + "      ON s.zzsdforganisation_id = slo.zzsdforganisation_id "
 	        + "    WHERE slo.zz_wsp_atr_submitted_id = ? "
 	        + "      AND s.isactive = 'Y' "
+	        // only the child's submission for the same financial year as the parent, so an older
+	        // (or test) submission for another year is never consolidated into this report
+	        + "      AND s.zz_finyear_id IS NOT DISTINCT FROM ("
+	        + "          SELECT p.zz_finyear_id FROM adempiere.zz_wsp_atr_submitted p "
+	        + "          WHERE p.zz_wsp_atr_submitted_id = slo.zz_wsp_atr_submitted_id) "
 	        + "      AND s.zz_docstatus IN ('"
 	        + X_ZZ_WSP_ATR_Submitted.ZZ_DOCSTATUS_Submitted + "','"
 	        + X_ZZ_WSP_ATR_Submitted.ZZ_DOCSTATUS_Imported + "','"
