@@ -75,7 +75,13 @@ public class SummEmpTrainingInterventionsSection42Builder extends AbstractReport
               + getParentAndChildSubmittedIdsInClause(report.getCtx(),submitted.getZZ_WSP_ATR_Submitted_ID(),consolidatedSubmission,onlySubLevyOrgs,trxName)
               + "    AND d.ZZ_WSP_Employees_ID IS NOT NULL \n"
               + "    AND d.Qualification_Type_ID IS NOT NULL \n"
-              + "    AND d.Learning_Programme_Detail_ID IS NOT NULL \n"
+              // Rows without a Learning Programme detail are kept (e.g. Operator Licence/Renewal has no
+              // detail list in the template); they group under the programme type with a blank detail.
+              // Induction / Ex-leave / Refresher are reported in 4.4, so exclude them here as 4.1 and 4.3 do.
+              + "    AND NOT EXISTS (SELECT 1 FROM zz_learning_programme_ref lpx \n"
+              + "        WHERE lpx.zz_learning_programme_ref_id = d.Qualification_Type_ID \n"
+              + "          AND UPPER(regexp_replace(COALESCE(lpx.name,''), '[^A-Za-z]', '', 'g')) IN ("
+              + "'INDUCTION','INDUCTIONTRAINING','EXLEAVE','EXLEAVETRAINING','REFRESHER','REFRESHERTRAINING')) \n"
               + "), dedup AS ( \n"
               + "  SELECT DISTINCT qualification_type_id, learning_programme_detail_id, zz_wsp_employees_id \n"
               + "  FROM base \n"
