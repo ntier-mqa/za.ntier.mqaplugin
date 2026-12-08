@@ -41,8 +41,10 @@
 --
 -- Driven from the linkage + child business partner, NOT from zzsdforganisation: some linked
 -- children (e.g. T-number organisations) have no zzsdforganisation record at all, and an inner
--- join to it silently dropped them. A child is still excluded when its only SDF organisation
--- records are delinked ('UnSdfOrg'). zz_docstatus is compared NULL-safely.
+-- join to it silently dropped them. Delinked ('UnSdfOrg') SDF organisation records are skipped
+-- when picking the name/SDL, but never hide the child itself (MQA-470): delinking removes the
+-- SDF from the child, it does not unlink the child from its parent, so an active linkage is
+-- always listed. zz_docstatus is compared NULL-safely.
 SELECT DISTINCT
     COALESCE(v.orgname, bp.name, '<Sub Levy Organisation>') AS organisation_name,
     -- No SDL number (e.g. T-number organisations): show the business partner's Search Key.
@@ -65,10 +67,6 @@ LEFT JOIN adempiere.zzsdforganisation child_so
 LEFT JOIN adempiere.zzsdforganisation_v v
   ON v.zzsdforganisation_id = child_so.zzsdforganisation_id
 WHERE s.zz_wsp_atr_submitted_id = $P{ZZ_WSP_ATR_Submitted_ID}
-  AND NOT (child_so.zzsdforganisation_id IS NULL
-           AND EXISTS (SELECT 1 FROM adempiere.zzsdforganisation d
-                       WHERE d.c_bpartner_id = l.c_bpartner_id
-                         AND d.zz_docstatus = 'UnSdfOrg'))
 ORDER BY 1, 2]]>
 	</queryString>
 	<field name="organisation_name" class="java.lang.String"/>
