@@ -152,53 +152,53 @@ FETCH FIRST 1 ROWS ONLY]]>
 				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "WSP_ATR_Section_9_Sub_Levy_Orgs.jasper"]]></subreportExpression>
 			</subreport>
 			<staticText>
-				<reportElement style="CfoHdr" x="0" y="392" width="1210" height="28" uuid="6c4caac2-99a7-4da7-842c-e5f3558eedda"/>
+				<reportElement positionType="Float" style="CfoHdr" x="0" y="392" width="1210" height="28" uuid="6c4caac2-99a7-4da7-842c-e5f3558eedda"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Senior Financial Officer as duly authorised / Chief Financial Officer]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoLbl" x="0" y="420" width="730" height="28" uuid="458ebfdb-eafb-4484-b727-2a9531dda43f"/>
+				<reportElement positionType="Float" style="CfoLbl" x="0" y="420" width="730" height="28" uuid="458ebfdb-eafb-4484-b727-2a9531dda43f"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[First Name(s)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoInput" x="730" y="420" width="480" height="28" uuid="9793d3cb-4ca8-44f8-95b6-c926d3dd2e8f"/>
+				<reportElement positionType="Float" style="CfoInput" x="730" y="420" width="480" height="28" uuid="9793d3cb-4ca8-44f8-95b6-c926d3dd2e8f"/>
 				<text><![CDATA[]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoLbl" x="0" y="448" width="730" height="28" uuid="012f017c-8d29-45f9-8f42-54b4d5214685"/>
+				<reportElement positionType="Float" style="CfoLbl" x="0" y="448" width="730" height="28" uuid="012f017c-8d29-45f9-8f42-54b4d5214685"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Surname]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoInput" x="730" y="448" width="480" height="28" uuid="b298e90d-4fbb-417c-80a8-5be5d5e6fcd3"/>
+				<reportElement positionType="Float" style="CfoInput" x="730" y="448" width="480" height="28" uuid="b298e90d-4fbb-417c-80a8-5be5d5e6fcd3"/>
 				<text><![CDATA[]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoLbl" x="0" y="476" width="730" height="28" uuid="6be9c775-dabc-4ce8-bcd4-fdbf0afe419d"/>
+				<reportElement positionType="Float" style="CfoLbl" x="0" y="476" width="730" height="28" uuid="6be9c775-dabc-4ce8-bcd4-fdbf0afe419d"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Contact Tel No]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoInput" x="730" y="476" width="480" height="28" uuid="b243036c-6d4c-4f62-bc2e-cbece569d04d"/>
+				<reportElement positionType="Float" style="CfoInput" x="730" y="476" width="480" height="28" uuid="b243036c-6d4c-4f62-bc2e-cbece569d04d"/>
 				<text><![CDATA[]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoLbl" x="0" y="504" width="730" height="28" uuid="f2de8af8-87e7-47a4-9f30-6dbc5a7e7f21"/>
+				<reportElement positionType="Float" style="CfoLbl" x="0" y="504" width="730" height="28" uuid="f2de8af8-87e7-47a4-9f30-6dbc5a7e7f21"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Date]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoInput" x="730" y="504" width="480" height="28" uuid="0208c378-9b6c-497b-8d62-e03fb6dfa8bf"/>
+				<reportElement positionType="Float" style="CfoInput" x="730" y="504" width="480" height="28" uuid="0208c378-9b6c-497b-8d62-e03fb6dfa8bf"/>
 				<text><![CDATA[]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoLbl" x="0" y="532" width="730" height="28" uuid="45bedd41-4bef-41b7-aeb5-7a55b24b7c99"/>
+				<reportElement positionType="Float" style="CfoLbl" x="0" y="532" width="730" height="28" uuid="45bedd41-4bef-41b7-aeb5-7a55b24b7c99"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Signature]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="CfoInput" x="730" y="532" width="480" height="28" uuid="6ac2eec7-4a4e-4663-9beb-07d0e9c47e4e"/>
+				<reportElement positionType="Float" style="CfoInput" x="730" y="532" width="480" height="28" uuid="6ac2eec7-4a4e-4663-9beb-07d0e9c47e4e"/>
 				<text><![CDATA[]]></text>
 			</staticText>
 		</band>

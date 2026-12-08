@@ -513,122 +513,122 @@ WHERE r.zz_wsp_atr_report_id = $P{ZZ_WSP_ATR_Report_ID}]]>
 				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "WSP_ATR_Section_1_Sub_Levy_Orgs.jasper"]]></subreportExpression>
 			</subreport>
 			<staticText>
-				<reportElement style="HdrBand" x="0" y="430" width="1210" height="18" uuid="9a8f2b3f-3df3-4b62-9c58-46d7e7bc50cf"/>
+				<reportElement positionType="Float" style="HdrBand" x="0" y="430" width="1210" height="18" uuid="9a8f2b3f-3df3-4b62-9c58-46d7e7bc50cf"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[1.2 Skills Development Facilitator (SDF) Details]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="LblCell" x="0" y="448" width="332" height="18" uuid="1f2d2d4e-57c2-4b13-9b2d-3d6a2c7a88ad"/>
+				<reportElement positionType="Float" style="LblCell" x="0" y="448" width="332" height="18" uuid="1f2d2d4e-57c2-4b13-9b2d-3d6a2c7a88ad"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Name]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="332" y="448" width="878" height="18" uuid="a7b2f0cc-0d8e-4c42-8ad2-1a90d4c1f6ee"/>
+				<reportElement positionType="Float" style="ValCell" x="332" y="448" width="878" height="18" uuid="a7b2f0cc-0d8e-4c42-8ad2-1a90d4c1f6ee"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{sdf_name}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="0" y="466" width="332" height="18" uuid="91b0d0e8-2b7e-4d50-a8b0-cc7f8a1f6f5f"/>
+				<reportElement positionType="Float" style="LblCell" x="0" y="466" width="332" height="18" uuid="91b0d0e8-2b7e-4d50-a8b0-cc7f8a1f6f5f"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Phone Number]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="332" y="466" width="878" height="18" uuid="e0b24ac4-55a7-4b0b-8b27-4e67c52b1f15"/>
+				<reportElement positionType="Float" style="ValCell" x="332" y="466" width="878" height="18" uuid="e0b24ac4-55a7-4b0b-8b27-4e67c52b1f15"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{sdf_phone}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="0" y="484" width="332" height="18" uuid="5a0e2bd4-bd95-4d57-b48c-5ad9f6b77464"/>
+				<reportElement positionType="Float" style="LblCell" x="0" y="484" width="332" height="18" uuid="5a0e2bd4-bd95-4d57-b48c-5ad9f6b77464"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Cell Number]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="332" y="484" width="878" height="18" uuid="3a8e2a52-187f-4d13-9bf5-2708a1b7ef3c"/>
+				<reportElement positionType="Float" style="ValCell" x="332" y="484" width="878" height="18" uuid="3a8e2a52-187f-4d13-9bf5-2708a1b7ef3c"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{sdf_cell}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="0" y="502" width="332" height="18" uuid="d48de7fe-3f7c-41e9-a7bb-2ad09b03a9cc"/>
+				<reportElement positionType="Float" style="LblCell" x="0" y="502" width="332" height="18" uuid="d48de7fe-3f7c-41e9-a7bb-2ad09b03a9cc"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Email Address]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="332" y="502" width="878" height="18" uuid="b6fbbda2-0f8f-4d25-b0a2-3f45a5c3c6b2"/>
+				<reportElement positionType="Float" style="ValCell" x="332" y="502" width="878" height="18" uuid="b6fbbda2-0f8f-4d25-b0a2-3f45a5c3c6b2"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{sdf_email}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="0" y="520" width="332" height="18" uuid="d7f2e4e1-28d8-4d2e-97c0-77c9b2f0e5df"/>
+				<reportElement positionType="Float" style="LblCell" x="0" y="520" width="332" height="18" uuid="d7f2e4e1-28d8-4d2e-97c0-77c9b2f0e5df"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[SDF Role]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="332" y="520" width="878" height="18" uuid="d8b7db1c-5a6d-4b9e-9d16-2f7cf8d0c4d6"/>
+				<reportElement positionType="Float" style="ValCell" x="332" y="520" width="878" height="18" uuid="d8b7db1c-5a6d-4b9e-9d16-2f7cf8d0c4d6"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{sdf_role}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="HdrBand" x="0" y="548" width="1210" height="18" uuid="1c5bcb8a-6f41-4a02-a3ab-30c5d2d5f50a"/>
+				<reportElement positionType="Float" style="HdrBand" x="0" y="548" width="1210" height="18" uuid="1c5bcb8a-6f41-4a02-a3ab-30c5d2d5f50a"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[1.3 Banking Details]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="LblCell" x="0" y="566" width="332" height="18" uuid="3dbf1b7f-50ef-48d9-b82d-7f12fb9b6cd2"/>
+				<reportElement positionType="Float" style="LblCell" x="0" y="566" width="332" height="18" uuid="3dbf1b7f-50ef-48d9-b82d-7f12fb9b6cd2"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Bank Name]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="332" y="566" width="437" height="18" uuid="c6dfdf4d-694e-4a76-9d51-6bbd1c7bba98"/>
+				<reportElement positionType="Float" style="ValCell" x="332" y="566" width="437" height="18" uuid="c6dfdf4d-694e-4a76-9d51-6bbd1c7bba98"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{bank_name}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="785" y="566" width="181" height="18" uuid="0f7b6f56-0f8b-4f91-93f5-35c1b5bb1e20"/>
+				<reportElement positionType="Float" style="LblCell" x="785" y="566" width="181" height="18" uuid="0f7b6f56-0f8b-4f91-93f5-35c1b5bb1e20"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Account Number]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="966" y="566" width="244" height="18" uuid="a443aabc-7b79-43d5-a1d2-5d9f0f9d3c7c"/>
+				<reportElement positionType="Float" style="ValCell" x="966" y="566" width="244" height="18" uuid="a443aabc-7b79-43d5-a1d2-5d9f0f9d3c7c"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{account_number}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="0" y="584" width="332" height="18" uuid="7df1f5d9-6de7-4b14-a3c2-0f4e1c8f72e2"/>
+				<reportElement positionType="Float" style="LblCell" x="0" y="584" width="332" height="18" uuid="7df1f5d9-6de7-4b14-a3c2-0f4e1c8f72e2"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Account Holder]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="332" y="584" width="437" height="18" uuid="2e0f7f3e-1a7b-44a1-9f32-48a8b0b1e5b9"/>
+				<reportElement positionType="Float" style="ValCell" x="332" y="584" width="437" height="18" uuid="2e0f7f3e-1a7b-44a1-9f32-48a8b0b1e5b9"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{account_holder}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="785" y="584" width="181" height="18" uuid="1d9f3b16-3bdc-4a7e-8a3d-6a6d7b3b4f88"/>
+				<reportElement positionType="Float" style="LblCell" x="785" y="584" width="181" height="18" uuid="1d9f3b16-3bdc-4a7e-8a3d-6a6d7b3b4f88"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Type of Account]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="966" y="584" width="244" height="18" uuid="f00e8c8d-9323-4c9c-9c7e-bd6a5d5d2d1f"/>
+				<reportElement positionType="Float" style="ValCell" x="966" y="584" width="244" height="18" uuid="f00e8c8d-9323-4c9c-9c7e-bd6a5d5d2d1f"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{account_type}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="0" y="602" width="332" height="18" uuid="d9b2cf8a-7a8d-4baf-8b1d-8b0b2a3c55b1"/>
+				<reportElement positionType="Float" style="LblCell" x="0" y="602" width="332" height="18" uuid="d9b2cf8a-7a8d-4baf-8b1d-8b0b2a3c55b1"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Branch Name]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="332" y="602" width="437" height="18" uuid="f0d1b0e2-6f8a-4a13-8d21-7b5b9d2a3c1d"/>
+				<reportElement positionType="Float" style="ValCell" x="332" y="602" width="437" height="18" uuid="f0d1b0e2-6f8a-4a13-8d21-7b5b9d2a3c1d"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{branch_name}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="LblCell" x="785" y="602" width="181" height="18" uuid="6b9b9f1d-2f3a-4e1c-9c2d-1f2b3c4d5e6f"/>
+				<reportElement positionType="Float" style="LblCell" x="785" y="602" width="181" height="18" uuid="6b9b9f1d-2f3a-4e1c-9c2d-1f2b3c4d5e6f"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Branch Code]]></text>
 			</staticText>
 			<textField>
-				<reportElement style="ValCell" x="966" y="602" width="244" height="18" uuid="7c8d9e0f-1a2b-3c4d-5e6f-708192a3b4c5"/>
+				<reportElement positionType="Float" style="ValCell" x="966" y="602" width="244" height="18" uuid="7c8d9e0f-1a2b-3c4d-5e6f-708192a3b4c5"/>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{branch_code}]]></textFieldExpression>
 			</textField>
