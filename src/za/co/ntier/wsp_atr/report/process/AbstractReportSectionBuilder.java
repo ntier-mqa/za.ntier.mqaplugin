@@ -37,7 +37,9 @@ public abstract class AbstractReportSectionBuilder implements IReportSectionBuil
 			+ "'CERTIFICATE',"
 			+ "'SHORTCOURSE','SHORTCOURSES',"
 			+ "'OPERATORLICENCERENEWAL','OPERATORLICENSERENEWAL',"
-			+ "'REFRESHER','REFRESHERTRAINING'";
+			+ "'REFRESHER','REFRESHERTRAINING',"
+			// MQA-470: Job Specific Development Programme is not reported in Section 5.
+			+ "'JOBSPECIFICDEVELOPMENTPROGRAM','JOBSPECIFICDEVELOPMENTPROGRAMME'";
 
 	/**
 	 * SQL predicate that is true when the given learning-programme-type id column does not point
