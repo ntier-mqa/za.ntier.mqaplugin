@@ -23,7 +23,8 @@ import za.ntier.models.MZZWSPATRSubmitted;
  *
  * Notes:
  * - No zz_wsp_employees join (per instruction).
- * - Counts are DISTINCT employees per (Qualification_Type_ID, Learning_Programme_Detail_ID).
+ * - Counts are DISTINCT employees per (Qualification_Type_ID, Learning_Programme_Detail_ID),
+ *   except Short Course, where every attendance (ATR row) is counted (MQA-470).
  * - Race/Gender/Disabled/SA Citizen derived via reference table Name (ILIKE checks),
  *   same approach as section 2.2.
  * - Age groups computed from Birth_Year_TRUE using ATR year (fiscal year - 1).
@@ -56,6 +57,7 @@ public class SummEmpTrainingInterventionsSection42Builder extends AbstractReport
         /*
          * Build one row per (qualification_type_id, learning_programme_detail_id).
          * Count DISTINCT employees in each intervention (dedup by zz_wsp_employees_id).
+         * MQA-470: Short Course counts every attendance, so its rows are not deduplicated.
          *
          * Demographics come from Biodata:
          * - Race_ID -> ZZ_Equity_Ref.Name
@@ -68,7 +70,13 @@ public class SummEmpTrainingInterventionsSection42Builder extends AbstractReport
               + "  SELECT \n"
               + "    d.Qualification_Type_ID        AS qualification_type_id, \n"
               + "    d.Learning_Programme_Detail_ID  AS learning_programme_detail_id, \n"
-              + "    d.ZZ_WSP_Employees_ID           AS zz_wsp_employees_id \n"
+              + "    d.ZZ_WSP_Employees_ID           AS zz_wsp_employees_id, \n"
+              // MQA-470: Short Course counts every attendance, so keep the ATR row id to stop the
+              // dedup below from collapsing repeat attendances by the same employee.
+              + "    CASE WHEN EXISTS (SELECT 1 FROM zz_learning_programme_ref lps \n"
+              + "        WHERE lps.zz_learning_programme_ref_id = d.Qualification_Type_ID \n"
+              + "          AND UPPER(regexp_replace(COALESCE(lps.name,''), '[^A-Za-z]', '', 'g')) IN ('SHORTCOURSE','SHORTCOURSES')) \n"
+              + "      THEN d.ZZ_WSP_ATR_ATR_Detail_ID END AS attendance_id \n"
               + "  FROM " + X_ZZ_WSP_ATR_ATR_Detail.Table_Name + " d \n"
               + "  WHERE d.IsActive='Y' \n"
               + "    AND d.ZZ_WSP_ATR_Submitted_ID in " 
@@ -83,7 +91,7 @@ public class SummEmpTrainingInterventionsSection42Builder extends AbstractReport
               + "          AND UPPER(regexp_replace(COALESCE(lpx.name,''), '[^A-Za-z]', '', 'g')) IN ("
               + "'INDUCTION','INDUCTIONTRAINING','EXLEAVE','EXLEAVETRAINING','REFRESHER','REFRESHERTRAINING')) \n"
               + "), dedup AS ( \n"
-              + "  SELECT DISTINCT qualification_type_id, learning_programme_detail_id, zz_wsp_employees_id \n"
+              + "  SELECT DISTINCT qualification_type_id, learning_programme_detail_id, zz_wsp_employees_id, attendance_id \n"
               + "  FROM base \n"
               + "), demo AS ( \n"
               + "  SELECT \n"
