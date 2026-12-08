@@ -28,3 +28,4 @@ FROM adempiere.ad_user u
 JOIN adempiere.zzsdforganisation_v v ON v.ad_user_id = u.ad_user_id
 WHERE u.email ILIKE 'maugustine@ntier.co.za'
 ORDER BY v.orgname;
+L410833885
