@@ -20,10 +20,11 @@
 -- ---------------------------------------------------------------------
 -- 1. PREVIEW: submissions that will be deleted
 -- ---------------------------------------------------------------------
-SELECT s.zz_wsp_atr_submitted_id, s.created, bp.value, bp.name
+SELECT s.zz_wsp_atr_submitted_id, s.created, bp.value, bp.name, u.email , u.name
 FROM zz_wsp_atr_submitted s
 LEFT JOIN zzsdforganisation o ON o.zzsdforganisation_id = s.zzsdforganisation_id
 LEFT JOIN c_bpartner bp       ON bp.c_bpartner_id      = o.c_bpartner_id
+join ad_user u on s.createdby = u.ad_user_id 
 WHERE s.created >= DATE '2026-12-01'
 ORDER BY s.created;
 
@@ -145,6 +146,16 @@ ORDER BY c.relname;
 SELECT (SELECT count(*) FROM zz_wsp_atr_submitted)            AS live,
        (SELECT count(*) FROM t_zz_wsp_atr_submitted_09122026) AS backup;
 
+SELECT b.relname AS backup_table,
+       substr(b.relname, 3, length(b.relname) - 11) AS live_table,
+       (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', n.nspname, b.relname), false, true, '')))[1]::text::bigint AS backup_rows,
+       (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', n.nspname, substr(b.relname, 3, length(b.relname) - 11)), false, true, '')))[1]::text::bigint AS live_rows
+FROM pg_class b JOIN pg_namespace n ON n.oid = b.relnamespace
+WHERE b.relname LIKE 't\_zz\_wsp\_atr\_%\_09122026' AND b.relkind = 'r'
+ORDER BY 1;
+
+
+
 
 -- ---------------------------------------------------------------------
 -- 5. DELETE  (switch DBeaver to MANUAL COMMIT first!)
@@ -158,6 +169,8 @@ SELECT pg_temp.delete_cascade(
      WHERE created >= DATE '2026-12-01')
 );
 
+SELECT count(*) FROM zz_wsp_atr_submitted WHERE created >= DATE '2026-12-01';  -- expect 0
+SELECT count(*) FROM zz_wsp_atr_submitted;                                     -- expect 1084 (1104 - 20)
 
 -- ---------------------------------------------------------------------
 -- 6. VERIFY (should return 0), then COMMIT or ROLLBACK
