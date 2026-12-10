@@ -20,6 +20,7 @@ import org.compiere.model.MClient;
 import org.compiere.model.MLocation;
 import org.compiere.model.MMailText;
 import org.compiere.model.MNote;
+import org.compiere.model.MPaySelectionCheck;
 import org.compiere.model.MSequence;
 import org.compiere.model.MSysConfig;
 import org.compiere.model.MTable;
@@ -106,6 +107,12 @@ public class NtierModelValidator implements ModelValidator
 		// hook a later change to the flag (or to the linkage itself) would never reach
 		// ZZ_WSP_ATR_Sub_Levy_Orgs and the parent's consolidation would silently go stale.
 		engine.addModelChange(X_ZZOrganisationLinkage.Table_Name, this);
+
+		// The Prepared Payment tab is editable while Processed=N so the Reverse Selected Payment(s)
+		// toolbar button can be used (202609091200_PrepPaymentTabReadOnlyLogic). That also enables the
+		// tab's Delete button, which would remove the check but leave its C_PaySelectionLine rows
+		// pointing at a deleted record and still Processed=Y. Block that path.
+		engine.addModelChange(MPaySelectionCheck.Table_Name, this);
 	}
 
 	@Override
@@ -123,6 +130,13 @@ public class NtierModelValidator implements ModelValidator
 	@Override
 	public String modelChange(PO po, int type) throws Exception
 	{
+		if (type == ModelValidator.TYPE_BEFORE_DELETE && MPaySelectionCheck.Table_Name.equals(po.get_TableName()))
+		{
+			String error = checkPaySelectionCheckDelete(po);
+			if (error != null)
+				return error;
+		}
+
 		if (type == ModelValidator.TYPE_BEFORE_CHANGE && X_ZZ_WPA_Application.Table_Name.equals(po.get_TableName()))
 		{
 			var ColStatus = I_ZZ_WPA_Application.COLUMNNAME_ZZ_DocStatus;
@@ -1133,4 +1147,20 @@ public class NtierModelValidator implements ModelValidator
 		return list;
 	}
 
+
+	/**
+	 * A Prepared Payment may only be deleted once its Payment Selection Lines have been released.
+	 * Both reversal processes (core PaySelectionCheckReverse and
+	 * za.ntier.process.PaySelectionCheckReverseSelection) clear C_PaySelectionLine.C_PaySelectionCheck_ID
+	 * before deleting the check, so they pass; a direct delete from the window does not.
+	 */
+	private String checkPaySelectionCheckDelete(PO po)
+	{
+		int linked = DB.getSQLValueEx(po.get_TrxName(),
+				"SELECT COUNT(*) FROM C_PaySelectionLine WHERE C_PaySelectionCheck_ID=?",
+				po.get_ID());
+		if (linked > 0)
+			return "Prepared Payments cannot be deleted directly. Use 'Reverse Selected Payment(s)' to reverse the selected row(s).";
+		return null;
+	}
 }
