@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Baseline Jasper template for BUC 9F Learner Annexure; refine columns/wording once client sample PDFs arrive -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="LearnerAnnexure" pageWidth="842" pageHeight="595" orientation="Landscape" columnWidth="802" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d01">
+	<parameter name="RESOURCE_DIR" class="java.lang.String">
+		<defaultValueExpression><![CDATA["./"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="HeaderImagePath" class="java.lang.Object">
+		<defaultValueExpression><![CDATA[$P{RESOURCE_DIR} + "MQA_Address_Logo_Header.png"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="FooterImagePath" class="java.lang.Object">
+		<defaultValueExpression><![CDATA[$P{RESOURCE_DIR} + "Footer_Mining_Future_Skills.png"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="DocumentNo" class="java.lang.String"/>
+	<parameter name="OrganisationName" class="java.lang.String"/>
+	<parameter name="OrganisationSearchKey" class="java.lang.String"/>
+	<parameter name="ProgrammeName" class="java.lang.String"/>
+	<parameter name="DatePrinted" class="java.lang.String"/>
+	<parameter name="MaxAllocation" class="java.lang.Integer"/>
+	<parameter name="TotalLearners" class="java.lang.Integer"/>
+	<field name="LineNo" class="java.lang.Integer"/>
+	<field name="LearnerName" class="java.lang.String"/>
+	<field name="LearnerSurname" class="java.lang.String"/>
+	<field name="LearnerIDNo" class="java.lang.String"/>
+	<field name="ReferenceNo" class="java.lang.String"/>
+	<field name="StartDate" class="java.lang.String"/>
+	<field name="EndDate" class="java.lang.String"/>
+	<field name="RegistrationDate" class="java.lang.String"/>
+	<title>
+		<band height="175" splitType="Stretch">
+			<image scaleImage="RetainShape" onErrorType="Blank">
+				<reportElement x="0" y="0" width="555" height="60" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d02"/>
+				<imageExpression><![CDATA[$P{HeaderImagePath} != null ? $P{HeaderImagePath} : $P{RESOURCE_DIR} + "MQA_Address_Logo_Header.png"]]></imageExpression>
+			</image>
+			<textField isBlankWhenNull="true">
+				<reportElement x="560" y="10" width="242" height="18" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d03"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="SansSerif" size="11" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA["LEARNER ANNEXURE: " + ($P{DocumentNo} != null ? $P{DocumentNo} : "")]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="0" y="70" width="500" height="16" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d04"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif" size="10" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Organisation: " + ($P{OrganisationName} != null ? $P{OrganisationName} : "") + ($P{OrganisationSearchKey} != null && !$P{OrganisationSearchKey}.isEmpty() ? " (" + $P{OrganisationSearchKey} + ")" : "")]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="0" y="88" width="500" height="16" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d05"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif" size="10" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Programme: " + ($P{ProgrammeName} != null ? $P{ProgrammeName} : "")]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="0" y="106" width="350" height="16" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d06"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif" size="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Date: " + ($P{DatePrinted} != null ? $P{DatePrinted} : "")]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="520" y="106" width="282" height="16" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d07"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="SansSerif" size="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Learners: " + ($P{TotalLearners} != null ? $P{TotalLearners} : 0) + " / Max Allocation: " + ($P{MaxAllocation} != null ? $P{MaxAllocation} : 0)]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="0" y="135" width="802" height="30" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d08"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif" size="10"/>
+				</textElement>
+				<text><![CDATA[Please find below the Annexure of approved registered learners allocated to your organisation for the specified programme.]]></text>
+			</staticText>
+		</band>
+	</title>
+	<columnHeader>
+		<band height="26" splitType="Stretch">
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="0" width="40" height="26" backcolor="#E0E0E0" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d10"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+				<text><![CDATA[Line]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="40" y="0" width="120" height="26" backcolor="#E0E0E0" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d11"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+				<text><![CDATA[FIRST NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="160" y="0" width="120" height="26" backcolor="#E0E0E0" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d12"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+				<text><![CDATA[SURNAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="280" y="0" width="110" height="26" backcolor="#E0E0E0" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d13"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+				<text><![CDATA[ID / PASSPORT NO]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="390" y="0" width="130" height="26" backcolor="#E0E0E0" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d14"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+				<text><![CDATA[REFERENCE NO]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="520" y="0" width="90" height="26" backcolor="#E0E0E0" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d15"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+				<text><![CDATA[START DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="610" y="0" width="90" height="26" backcolor="#E0E0E0" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d16"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+				<text><![CDATA[END DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="700" y="0" width="102" height="26" backcolor="#E0E0E0" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d17"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+				<text><![CDATA[REGISTRATION DATE]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="22" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupHeight" x="0" y="0" width="40" height="22" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d20"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{LineNo} != null ? $F{LineNo} : $V{REPORT_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupHeight" x="40" y="0" width="120" height="22" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d21"/>
+				<box topPadding="2" leftPadding="4" bottomPadding="2" rightPadding="2"><pen lineWidth="0.5"/></box>
+				<textElement verticalAlignment="Middle"><font fontName="SansSerif" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{LearnerName}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupHeight" x="160" y="0" width="120" height="22" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d22"/>
+				<box topPadding="2" leftPadding="4" bottomPadding="2" rightPadding="2"><pen lineWidth="0.5"/></box>
+				<textElement verticalAlignment="Middle"><font fontName="SansSerif" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{LearnerSurname}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupHeight" x="280" y="0" width="110" height="22" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d23"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{LearnerIDNo}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupHeight" x="390" y="0" width="130" height="22" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d24"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{ReferenceNo}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupHeight" x="520" y="0" width="90" height="22" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d25"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{StartDate}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupHeight" x="610" y="0" width="90" height="22" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d26"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{EndDate}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupHeight" x="700" y="0" width="102" height="22" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d27"/>
+				<box padding="2"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{RegistrationDate}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="30" splitType="Stretch">
+			<image scaleImage="FillFrame" onErrorType="Blank">
+				<reportElement x="0" y="0" width="802" height="25" uuid="a8a7e0f4-4c53-4b88-90b5-57a1f31b7d30"/>
+				<imageExpression><![CDATA[$P{FooterImagePath} != null ? $P{FooterImagePath} : $P{RESOURCE_DIR} + "Footer_Mining_Future_Skills.png"]]></imageExpression>
+			</image>
+		</band>
+	</pageFooter>
+</jasperReport>
