@@ -217,14 +217,7 @@ public class ZZ_WF_RunProcess extends SvrProcess {
 		po.saveEx();
 
 		// --- Notifications ---
-		Integer requesterUserId = po.getCreatedBy();
-		MZZWFLines submitStep = hdr.getFirstLine();
-		if (submitStep != null) {
-			requesterUserId = (Integer) po.get_Value(ADColumnUtil.getColumnName(ctx, submitStep.getZZ_Approved_User_COL_ID(), trxName));
-			if (requesterUserId == null || requesterUserId <= 0) {
-				requesterUserId = (Integer) po.get_Value(ADColumnUtil.getColumnName(ctx, submitStep.getZZ_Rejected_User_COL_ID(), trxName));
-			}
-		}
+		int requesterUserId = resolveRequesterUserId(hdr, po);
 		
 		String respColumn = step.getResponsibleColumnName(step.getCtx(), step.get_TrxName());
 		int responsibleID = (respColumn != null) ? step.get_ValueAsInt(respColumn) : -1;
@@ -245,7 +238,7 @@ public class ZZ_WF_RunProcess extends SvrProcess {
 			// NEW: If this approval ends the workflow, notify requester (final-approval template if you have one)
 			if (isFinalTransition(hdr, nextStatus, nextAction)) {
 				int tmplFinal = hdr.getMMailText_FinalApproved_ID(); // optional column on header
-				if (tmplFinal > 0) {
+				if (tmplFinal > 0 && requesterUserId > 0) {
 					MailNoticeUtil.queueNotify(queueNotifis, requesterUserId, getTable_ID(), getRecord_ID(), MailNoticeUtil.setPOForMail(hdr.getMMailText_FinalApproved(),po));
 					MailNoticeUtil.requestStepNotifyAll(queueNotifis,step, po, hdr, getTable_ID(),getRecord_ID(),
 							MailNoticeUtil.setPOForMail(hdr.getMMailText_FinalApproved(),po),
@@ -302,6 +295,23 @@ public class ZZ_WF_RunProcess extends SvrProcess {
 				.map(String::trim)
 				.filter(s -> !s.isBlank())
 				.collect(Collectors.toList());
+	}
+
+	private int resolveRequesterUserId(MZZWFHeader hdr, PO po) {
+		MZZWFLines submitStep = hdr != null ? hdr.getFirstLine() : null;
+		if (submitStep != null) {
+			String approvedCol = ADColumnUtil.getColumnName(ctx, submitStep.getZZ_Approved_User_COL_ID(), trxName);
+			int userId = approvedCol != null ? po.get_ValueAsInt(approvedCol) : 0;
+			if (userId > 0) {
+				return userId;
+			}
+			String rejectedCol = ADColumnUtil.getColumnName(ctx, submitStep.getZZ_Rejected_User_COL_ID(), trxName);
+			userId = rejectedCol != null ? po.get_ValueAsInt(rejectedCol) : 0;
+			if (userId > 0) {
+				return userId;
+			}
+		}
+		return po.getCreatedBy();
 	}
 
 	private static void require(PO po, String col) {
@@ -376,7 +386,8 @@ public class ZZ_WF_RunProcess extends SvrProcess {
 	}
 
 	private void validateChecklistPromptSetup(boolean approve, String nextStatus) {
-		if (approve || !"QR".equalsIgnoreCase(nextStatus)) {
+		if (approve || !"QR".equalsIgnoreCase(nextStatus)
+				|| !I_ZZ_WSP_ATR_Submitted.Table_Name.equalsIgnoreCase(po.get_TableName())) {
 			return;
 		}
 
