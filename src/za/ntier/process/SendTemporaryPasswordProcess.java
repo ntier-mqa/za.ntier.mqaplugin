@@ -12,6 +12,7 @@ import org.compiere.model.MUser;
 import org.compiere.model.Query;
 import org.compiere.process.ProcessInfoParameter;
 import org.compiere.process.SvrProcess;
+import org.compiere.util.Util;
 
 /**
  * Process to dispatch a temporary password to a user via email.
@@ -79,12 +80,13 @@ public class SendTemporaryPasswordProcess extends SvrProcess
 
 		var msgHeader = mailTemplate.getMailHeader();
 		var msgBody = mailTemplate.getMailText(true);
+		boolean html = mailTemplate.isHtml();
 
 		if (msgBody != null)
 		{
-			msgBody = msgBody	.replace("@Name@", Objects.requireNonNullElse(user.getName(), ""))
-								.replace("@EMail@", Objects.requireNonNullElse(user.getEMail(), ""))
-								.replace("@Password@", tempPwd);
+			msgBody = msgBody	.replace("@Name@", escapeValue(user.getName(), html))
+								.replace("@EMail@", escapeValue(user.getEMail(), html))
+								.replace("@Password@", escapeValue(tempPwd, html));
 		}
 
 		var client = MClient.get(getCtx(), user.getAD_Client_ID());
@@ -99,6 +101,17 @@ public class SendTemporaryPasswordProcess extends SvrProcess
 		{
 			return "Transmission Error: Encountered a problem dispatching the email to %s. Please review SMTP configurations.".formatted(user.getEMail());
 		}
+	}
+
+	/**
+	 * HTML templates: escape <, >, & and " so a generated password such as "7<kQ..." is not
+	 * read by the mail client as a tag and cut off. No '@' handling is needed here because
+	 * the values are substituted after getMailText() has already parsed the @tag@ variables.
+	 */
+	private static String escapeValue(String value, boolean html)
+	{
+		String v = Objects.requireNonNullElse(value, "");
+		return html ? Util.maskHTML(v) : v;
 	}
 
 }
