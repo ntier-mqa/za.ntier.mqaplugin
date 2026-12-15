@@ -64,9 +64,10 @@ public class CreateZZMunicipalities extends SvrProcess {
     /**
      * Address tables that get a {@link #COL_MUNICIPALITY} column. ZZPersonAddress: SDF and
      * Maintain Organisation forms. C_Location: Learner and Assessor/Moderator forms, and the
-     * business partner addresses Maintain Organisation keeps in step.
+     * business partner addresses Maintain Organisation keeps in step. ZZ_FormContact: DG and
+     * EDP applications.
      */
-    static final String[] ADDRESS_TABLES = { "ZZPersonAddress", "C_Location" };
+    static final String[] ADDRESS_TABLES = { "ZZPersonAddress", "C_Location", "ZZ_FormContact" };
 
     private static final String ENTITY_TYPE = "U";
     /** System+Client - same as C_Region. */
