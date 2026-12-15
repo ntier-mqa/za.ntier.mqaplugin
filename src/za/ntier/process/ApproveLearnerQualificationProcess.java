@@ -6,12 +6,16 @@ import java.sql.Timestamp;
 import java.util.logging.Level;
 
 import org.adempiere.base.annotation.Process;
-import za.co.ntier.api.model.X_ZZLearnerLearnership;
 import org.compiere.model.MSequence;
 import org.compiere.model.MTable;
 import org.compiere.model.PO;
 import org.compiere.process.SvrProcess;
 import org.compiere.util.DB;
+
+import za.co.ntier.api.model.I_ZZCompletedAssessments_v;
+import za.co.ntier.api.model.I_ZZLearnerDGProgramme;
+import za.co.ntier.api.model.X_ZZLearnerDGProgramme;
+import za.co.ntier.api.model.X_ZZLearnerLearnership;
 
 @Process(name = "za.ntier.process.ApproveLearnerQualificationProcess")
 public class ApproveLearnerQualificationProcess extends SvrProcess
@@ -53,7 +57,10 @@ public class ApproveLearnerQualificationProcess extends SvrProcess
 				{
 					int viewId = rs.getInt(1);
 
-					String viewSql = "SELECT ad_table_id, record_id FROM zzcompletedassessments_v WHERE zzcompletedassessments_v_id = ?";
+					String viewSql = "SELECT " + I_ZZCompletedAssessments_v.COLUMNNAME_AD_Table_ID
+							+ ", " + I_ZZCompletedAssessments_v.COLUMNNAME_Record_ID
+							+ " FROM " + I_ZZCompletedAssessments_v.Table_Name
+							+ " WHERE " + I_ZZCompletedAssessments_v.COLUMNNAME_ZZCompletedAssessments_v_ID + " = ?";
 					try (PreparedStatement pstmtView = DB.prepareStatement(viewSql, get_TrxName()))
 					{
 						pstmtView.setInt(1, viewId);
@@ -66,19 +73,28 @@ public class ApproveLearnerQualificationProcess extends SvrProcess
 
 								if (ad_table_id > 0 && record_id > 0)
 								{
-									PO record = MTable.get(getCtx(), ad_table_id).getPO(record_id, get_TrxName());
+									MTable table = MTable.get(getCtx(), ad_table_id);
+									PO record = table != null ? table.getPO(record_id, get_TrxName()) : null;
 									if (record != null)
 									{
-										String currentStatus = (String) record.get_Value(X_ZZLearnerLearnership.COLUMNNAME_ZZ_DocStatus);
+										boolean isDGProgramme = I_ZZLearnerDGProgramme.Table_Name.equals(record.get_TableName());
+										String statusColumn = isDGProgramme
+												? I_ZZLearnerDGProgramme.COLUMNNAME_ZZ_CertificateStatus
+												: X_ZZLearnerLearnership.COLUMNNAME_ZZ_DocStatus;
 
-										if (X_ZZLearnerLearnership.ZZ_DOCSTATUS_Draft.equals(currentStatus))
+										String currentStatus = (String) record.get_Value(statusColumn);
+										if (isDGProgramme && (currentStatus == null || currentStatus.isBlank()))
 										{
-											record.set_ValueOfColumn(	X_ZZLearnerLearnership.COLUMNNAME_ZZ_DocStatus,
-																		X_ZZLearnerLearnership.ZZ_DOCSTATUS_Verified);
+											currentStatus = X_ZZLearnerDGProgramme.ZZ_DOCSTATUS_Draft;
+										}
+
+										if (X_ZZLearnerDGProgramme.ZZ_DOCSTATUS_Draft.equals(currentStatus))
+										{
+											record.set_ValueOfColumn(statusColumn, X_ZZLearnerDGProgramme.ZZ_DOCSTATUS_Verified);
 											record.saveEx();
 											verifiedCount++;
 										}
-										else if (X_ZZLearnerLearnership.ZZ_DOCSTATUS_Verified.equals(currentStatus))
+										else if (X_ZZLearnerDGProgramme.ZZ_DOCSTATUS_Verified.equals(currentStatus))
 										{
 											// Check if a certificate number already exists so we
 											// don't overwrite it on reprint/re-approval
@@ -99,8 +115,7 @@ public class ApproveLearnerQualificationProcess extends SvrProcess
 											}
 
 											// The status of the qual will change to ‘Completed’
-											record.set_ValueOfColumn(	X_ZZLearnerLearnership.COLUMNNAME_ZZ_DocStatus,
-																		X_ZZLearnerLearnership.ZZ_DOCSTATUS_Completed);
+											record.set_ValueOfColumn(statusColumn, X_ZZLearnerDGProgramme.ZZ_DOCSTATUS_Completed);
 											
 											record.set_ValueOfColumn(X_ZZLearnerLearnership.COLUMNNAME_ZZ_ApprovedBy_ID, getAD_User_ID());
 											

@@ -17,14 +17,15 @@
 	Q.ZZSAQAQUALIFICATIONCODE,
 	LS.ZZNQFLEVEL,
 	ca.total_achieved_credits AS CREDITACHIEVED,
-	TO_CHAR(LL.ZZDateOfIssue, 'DD/MM/YYYY') AS DATEISSUED,
+	TO_CHAR(COALESCE(LL.ZZDateOfIssue, DGP.ZZDateOfIssue), 'DD/MM/YYYY') AS DATEISSUED,
 	ca.ZZCertificateNumber AS CERTIFICATENO,
 	NULL AS SIGNATURECHIEF,
 	NULL AS SIGNATURESMQA
 FROM
 	ZZCompletedAssessments_v ca
-	JOIN ZZLearnerLearnership LL ON ca.ZZLearnerLearnership_ID = LL.ZZLearnerLearnership_ID
-	JOIN ZZLearnership LS ON LL.ZZLearnership_ID = LS.ZZLearnership_ID
+	LEFT JOIN ZZLearnerLearnership LL ON ca.ZZLearnerLearnership_ID = LL.ZZLearnerLearnership_ID
+	LEFT JOIN ZZLearnerDGProgramme DGP ON ca.ZZLearnerDGProgramme_ID = DGP.ZZLearnerDGProgramme_ID
+	JOIN ZZLearnership LS ON COALESCE(LL.ZZLearnership_ID, NULLIF(TRIM(DGP.zzlearnerprogram_id), '')::numeric) = LS.ZZLearnership_ID
 	JOIN ZZQUALIFICATION Q ON Q.ZZQUALIFICATION_ID = LS.ZZQUALIFICATION_ID
 WHERE ca.ZZCompletedAssessments_v_ID = $P{RECORD_ID}]]>
 	</queryString>

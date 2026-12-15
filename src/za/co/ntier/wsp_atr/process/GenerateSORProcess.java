@@ -16,6 +16,7 @@ import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import org.compiere.util.Trx;
 import za.co.ntier.api.model.X_ZZCompletedAssessments_v;
+import za.co.ntier.api.model.X_ZZLearnerDGProgramme;
 
 @Process(name = "za.co.ntier.wsp_atr.process.GenerateSORProcess")
 public class GenerateSORProcess extends SvrProcess
@@ -40,6 +41,8 @@ public class GenerateSORProcess extends SvrProcess
 		X_ZZCompletedAssessments_v assessment = new X_ZZCompletedAssessments_v(getCtx(), recordId, get_TrxName());
 		int legacyLearnershipId = assessment.getZZLearnerLearnership_ID();
 		int legacySkillsId = assessment.getZZLearnerSkillsProgramme_ID();
+		int dgProgrammeId = assessment.getZZLearnerDGProgramme_ID();
+		String programType = assessment.getZZProgramType();
 
 		String reportPath = MSysConfig.getValue(MQA_REPORT_JRXML_PATH, "/za/co/ntier/wsp_atr/report/jrxmls/", Env.getAD_Client_ID(getCtx()));
 		if (!reportPath.endsWith("/"))
@@ -56,11 +59,11 @@ public class GenerateSORProcess extends SvrProcess
 		params.put("RESOURCE_DIR", resourceDir);
 
 		String jasperFile = null;
-		if (legacyLearnershipId > 0)
+		if (legacyLearnershipId > 0 || (dgProgrammeId > 0 && X_ZZLearnerDGProgramme.ZZPROGRAMTYPE_Learnership.equals(programType)))
 		{
 			jasperFile = reportPath + "SOR_LegacyLearnership.jasper";
 		}
-		else if (legacySkillsId > 0)
+		else if (legacySkillsId > 0 || (dgProgrammeId > 0 && X_ZZLearnerDGProgramme.ZZPROGRAMTYPE_SkillsProgramme.equals(programType)))
 		{
 			jasperFile = reportPath + "SOR_LegacySkillsProgramme.jasper";
 		}
