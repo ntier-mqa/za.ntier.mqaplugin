@@ -46,6 +46,9 @@ import za.co.ntier.learner.process.AddColumnsSupport;
  * when missing, rows are matched on Value and updated, and any row whose code is no longer in
  * {@link ZZMunicipalitiesData} is deactivated, never deleted (it may be referenced already).
  *
+ * <p>Also adds a ZZ_Municipalities_ID column to the address tables the web forms save to
+ * ({@link #ADDRESS_TABLES}).
+ *
  * <p>Separate from, and does not touch, the older ZZ_Municipality_Ref table.
  */
 @Process(name = "za.ntier.process.CreateZZMunicipalities")
@@ -56,6 +59,14 @@ public class CreateZZMunicipalities extends SvrProcess {
     static final String COL_PARENT = "ZZ_Parent_Municipality_ID";
     static final String COL_MIIF = "ZZ_MIIF_Category";
     static final String CATEGORY_LIST_NAME = "ZZ_Municipality_Category";
+    /** Municipality chosen on an address: added to every address table the web forms save to. */
+    static final String COL_MUNICIPALITY = "ZZ_Municipalities_ID";
+    /**
+     * Address tables that get a {@link #COL_MUNICIPALITY} column. ZZPersonAddress: SDF and
+     * Maintain Organisation forms. C_Location: Learner and Assessor/Moderator forms, and the
+     * business partner addresses Maintain Organisation keeps in step.
+     */
+    static final String[] ADDRESS_TABLES = { "ZZPersonAddress", "C_Location" };
 
     private static final String ENTITY_TYPE = "U";
     /** System+Client - same as C_Region. */
@@ -78,6 +89,7 @@ public class CreateZZMunicipalities extends SvrProcess {
         }
 
         MTable table = ensureTable();
+        ensureAddressColumns();
         return loadData(table);
     }
 
@@ -131,6 +143,27 @@ public class CreateZZMunicipalities extends SvrProcess {
         DB.executeUpdateEx("CREATE INDEX IF NOT EXISTS zz_municipalities_region ON "
                 + TABLE_NAME + " (C_Region_ID)", trx);
         return table;
+    }
+
+    /** Adds ZZ_Municipalities_ID (Table Direct, optional) to each address table. */
+    private void ensureAddressColumns() {
+        String trx = get_TrxName();
+        // The key column's element was named after the table when it was created
+        // ("ZZ_Municipalities"); give it a readable label for the address windows.
+        M_Element element = M_Element.get(getCtx(), COL_MUNICIPALITY, trx);
+        if (element != null && element.getName() != null && element.getName().startsWith("ZZ")) {
+            element.setName("Municipality");
+            element.setPrintName("Municipality");
+            element.saveEx();
+        }
+        for (String tableName : ADDRESS_TABLES) {
+            MTable addressTable = AddColumnsSupport.findTable(getCtx(), tableName, trx);
+            if (addressTable == null) {
+                throw new AdempiereException("Address table " + tableName + " not found");
+            }
+            AddColumnsSupport.addColumn(getCtx(), addressTable, COL_MUNICIPALITY, DisplayType.TableDir, 10,
+                    "Local or metropolitan municipality of this address", ENTITY_TYPE, trx, this::addLog);
+        }
     }
 
     private void ensureElement(String columnName, String name, String description) {
