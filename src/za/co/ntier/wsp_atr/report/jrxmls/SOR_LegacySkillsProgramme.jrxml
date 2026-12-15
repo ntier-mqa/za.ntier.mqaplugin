@@ -15,15 +15,16 @@
     SP.ZZSkillsProgrammeCode AS REFERENCE_NO,
     SP.ZZSKILLSPROGRAMMETITLE AS QUALIFICATION,
     SP.ZZSKILLSPROGRAMME_ID AS QUALIFICATION_ID,
-    ca.ZZLearnerSkillsProgramme_ID AS ENROLLMENT_ID,
+    COALESCE(ca.ZZLearnerDGProgramme_ID, ca.ZZLearnerSkillsProgramme_ID) AS ENROLLMENT_ID,
     NULL AS SIGNATURECHIEF,
     NULL AS SIGNATURESMQA
 FROM
     ZZCompletedAssessments_v ca
     LEFT JOIN c_bpartner emp ON ca.ZZ_Employer_ID = emp.c_bpartner_id
     LEFT JOIN c_bpartner sdp ON ca.ZZ_SDP_ID = sdp.c_bpartner_id
-    JOIN ZZLearnerSkillsProgramme LSHIP ON LSHIP.ZZLearnerSkillsProgramme_ID = ca.ZZLearnerSkillsProgramme_ID
-    JOIN ZZSKILLSPROGRAMME SP ON SP.ZZSKILLSPROGRAMME_ID = LSHIP.ZZSKILLSPROGRAMME_ID
+    LEFT JOIN ZZLearnerSkillsProgramme LSHIP ON LSHIP.ZZLearnerSkillsProgramme_ID = ca.ZZLearnerSkillsProgramme_ID
+    LEFT JOIN ZZLearnerDGProgramme DGP ON DGP.ZZLearnerDGProgramme_ID = ca.ZZLearnerDGProgramme_ID
+    JOIN ZZSKILLSPROGRAMME SP ON SP.ZZSKILLSPROGRAMME_ID = COALESCE(LSHIP.ZZSKILLSPROGRAMME_ID, NULLIF(TRIM(DGP.zzlearnerprogram_id), '')::numeric)
 WHERE 
     ca.ZZCompletedAssessments_v_ID = $P{RECORD_ID}]]>
 	</queryString>

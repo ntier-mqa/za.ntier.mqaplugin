@@ -16,14 +16,15 @@
 	COALESCE(ca.ZZ_ID_Passport_No, ca.ZZOtherIDNo) AS PASSPORTNO,
 	SPG.ZZSKILLSPROGRAMMETITLE,
 	SPG.ZZSKILLSPROGRAMMECODE,
-	TO_CHAR(LSP.ZZDateOfIssue, 'DD/MM/YYYY') AS DATEISSUED,
+	TO_CHAR(COALESCE(LSP.ZZDateOfIssue, DGP.ZZDateOfIssue), 'DD/MM/YYYY') AS DATEISSUED,
 	ca.ZZCertificateNumber AS CERTIFICATENO,
 	NULL AS SIGNATURECHIEF,
 	NULL AS SIGNATURESMQA
 FROM
 	ZZCompletedAssessments_v ca
-	JOIN ZZLearnerSkillsProgramme LSP ON ca.ZZLearnerSkillsProgramme_ID = LSP.ZZLearnerSkillsProgramme_ID
-	JOIN ZZSkillsProgramme SPG ON LSP.ZZSkillsProgramme_ID = SPG.ZZSkillsProgramme_ID
+	LEFT JOIN ZZLearnerSkillsProgramme LSP ON ca.ZZLearnerSkillsProgramme_ID = LSP.ZZLearnerSkillsProgramme_ID
+	LEFT JOIN ZZLearnerDGProgramme DGP ON ca.ZZLearnerDGProgramme_ID = DGP.ZZLearnerDGProgramme_ID
+	JOIN ZZSkillsProgramme SPG ON COALESCE(LSP.ZZSkillsProgramme_ID, NULLIF(TRIM(DGP.zzlearnerprogram_id), '')::numeric) = SPG.ZZSkillsProgramme_ID
 WHERE ca.ZZCompletedAssessments_v_ID = $P{RECORD_ID}]]>
 	</queryString>
 	<field name="spname" class="java.lang.String">

@@ -4,16 +4,17 @@ import java.io.File;
 import java.io.InputStream;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.logging.Level;
-import java.sql.Timestamp;
 
 import org.adempiere.base.annotation.Process;
 import org.compiere.model.MAttachment;
 import org.compiere.model.MSysConfig;
+import org.compiere.model.PO;
 import org.compiere.process.ProcessInfoParameter;
 import org.compiere.process.SvrProcess;
 import org.compiere.util.DB;
@@ -25,10 +26,11 @@ import net.sf.jasperreports.engine.JasperExportManager;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import za.co.ntier.api.model.I_ZZCompletedAssessments_v;
+import za.co.ntier.api.model.I_ZZLearnerLearnership;
+import za.co.ntier.api.model.X_ZZLearnerDGProgramme;
 import za.co.ntier.api.model.X_ZZLearnerLearnership;
 import za.co.ntier.api.model.X_ZZLearnerSkillsProgramme;
 import za.co.ntier.api.model.X_ZZ_CertificateReprints;
-import za.co.ntier.api.model.I_ZZLearnerLearnership;
 
 @Process(name = "za.co.ntier.wsp_atr.process.PrintCertificates")
 public class PrintCertificates extends SvrProcess
@@ -125,7 +127,9 @@ public class PrintCertificates extends SvrProcess
 
 		String sql = "SELECT ca." + I_ZZCompletedAssessments_v.COLUMNNAME_ZZCompletedAssessments_v_ID 
 						+ ", ca." + I_ZZCompletedAssessments_v.COLUMNNAME_ZZLearnerLearnership_ID 
-						+ ", ca." + I_ZZCompletedAssessments_v.COLUMNNAME_ZZLearnerSkillsProgramme_ID + " "
+						+ ", ca." + I_ZZCompletedAssessments_v.COLUMNNAME_ZZLearnerSkillsProgramme_ID
+						+ ", ca." + I_ZZCompletedAssessments_v.COLUMNNAME_ZZLearnerDGProgramme_ID
+						+ ", ca." + I_ZZCompletedAssessments_v.COLUMNNAME_ZZProgramType + " "
 						+ "FROM T_Selection s "
 						+ "JOIN " + I_ZZCompletedAssessments_v.Table_Name + " ca ON s.T_Selection_ID = ca." + I_ZZCompletedAssessments_v.COLUMNNAME_ZZCompletedAssessments_v_ID + " "
 						+ "WHERE s.AD_PInstance_ID = ?";
@@ -145,56 +149,34 @@ public class PrintCertificates extends SvrProcess
 				int recordId = rs.getInt(I_ZZCompletedAssessments_v.COLUMNNAME_ZZCompletedAssessments_v_ID);
 				int learnershipId = rs.getInt(I_ZZCompletedAssessments_v.COLUMNNAME_ZZLearnerLearnership_ID);
 				int skillsId = rs.getInt(I_ZZCompletedAssessments_v.COLUMNNAME_ZZLearnerSkillsProgramme_ID);
+				int dgProgrammeId = rs.getInt(I_ZZCompletedAssessments_v.COLUMNNAME_ZZLearnerDGProgramme_ID);
+				String programType = rs.getString(I_ZZCompletedAssessments_v.COLUMNNAME_ZZProgramType);
 
-				Timestamp dateOfIssue = null;
-				if (learnershipId > 0)
+				boolean isLearnership = learnershipId > 0
+						|| (dgProgrammeId > 0 && X_ZZLearnerDGProgramme.ZZPROGRAMTYPE_Learnership.equals(programType));
+				boolean isSkillsProgramme = skillsId > 0
+						|| (dgProgrammeId > 0 && X_ZZLearnerDGProgramme.ZZPROGRAMTYPE_SkillsProgramme.equals(programType));
+
+				if (!isLearnership && !isSkillsProgramme)
 				{
-					X_ZZLearnerLearnership learnership = new X_ZZLearnerLearnership(getCtx(), learnershipId, get_TrxName());
-					boolean isPrinted = learnership.isPrinted();
+					continue;
+				}
 
-					if (!isReprintProcess && isPrinted)
-					{
-						throw new IllegalArgumentException("A selected certificate is already printed. Please use the 'Reprint' button.");
-					}
-					if (isReprintProcess && !isPrinted)
-					{
-						throw new IllegalArgumentException("A selected certificate has not been printed yet. Please use the normal 'Print' button.");
-					}
-
-					dateOfIssue = learnership.getZZDateOfIssue();
-					if (dateOfIssue == null)
-					{
-						dateOfIssue = new Timestamp(System.currentTimeMillis());
-						learnership.setZZDateOfIssue(dateOfIssue);
-						learnership.setZZIssueUser_ID(getAD_User_ID());
-					}
-					learnership.setIsPrinted(true);
-					learnership.saveEx();
+				PO enrollmentPo = null;
+				if (dgProgrammeId > 0)
+				{
+					enrollmentPo = new X_ZZLearnerDGProgramme(getCtx(), dgProgrammeId, get_TrxName());
+				}
+				else if (learnershipId > 0)
+				{
+					enrollmentPo = new X_ZZLearnerLearnership(getCtx(), learnershipId, get_TrxName());
 				}
 				else if (skillsId > 0)
 				{
-					X_ZZLearnerSkillsProgramme skillsProg = new X_ZZLearnerSkillsProgramme(getCtx(), skillsId, get_TrxName());
-					boolean isPrinted = skillsProg.isPrinted();
-
-					if (!isReprintProcess && isPrinted)
-					{
-						throw new IllegalArgumentException("A selected certificate is already printed. Please use the 'Reprint' button.");
-					}
-					if (isReprintProcess && !isPrinted)
-					{
-						throw new IllegalArgumentException("A selected certificate has not been printed yet. Please use the normal 'Print' button.");
-					}
-
-					dateOfIssue = skillsProg.getZZDateOfIssue();
-					if (dateOfIssue == null)
-					{
-						dateOfIssue = new Timestamp(System.currentTimeMillis());
-						skillsProg.setZZDateOfIssue(dateOfIssue);
-						skillsProg.setZZIssueUser_ID(getAD_User_ID());
-					}
-					skillsProg.setIsPrinted(true);
-					skillsProg.saveEx();
+					enrollmentPo = new X_ZZLearnerSkillsProgramme(getCtx(), skillsId, get_TrxName());
 				}
+
+				Timestamp dateOfIssue = markCertificatePrinted(enrollmentPo);
 
 				HashMap<String, Object> params = new HashMap<>();
 				params.put("RECORD_ID", recordId);
@@ -203,41 +185,11 @@ public class PrintCertificates extends SvrProcess
 					params.put(I_ZZLearnerLearnership.COLUMNNAME_ZZDateOfIssue, dateOfIssue);
 				}
 
-				JasperPrint print = null;
-
 				String reportPath = MSysConfig.getValue(MQA_REPORT_JRXML_PATH, "/za/co/ntier/wsp_atr/report/jrxmls/", Env.getAD_Client_ID(getCtx()));
 				if (!reportPath.endsWith("/")) reportPath += "/";
 
-				if (learnershipId > 0)
-				{
-					// It's a Learnership
-					try (InputStream jasperStream = PrintCertificates.class.getResourceAsStream(reportPath + "Learnership_Certificate.jasper"))
-					{
-						if (jasperStream != null)
-						{
-							print = JasperFillManager.fillReport(jasperStream, params, Trx.get(get_TrxName(), false).getConnection());
-						}
-						else
-						{
-							log.warning("Could not find Learnership_Certificate.jasper on classpath");
-						}
-					}
-				}
-				else if (skillsId > 0)
-				{
-					// It's a Skills Programme
-					try (InputStream jasperStream = PrintCertificates.class.getResourceAsStream(reportPath + "SkillProgramme_Certificate.jasper"))
-					{
-						if (jasperStream != null)
-						{
-							print = JasperFillManager.fillReport(jasperStream, params, Trx.get(get_TrxName(), false).getConnection());
-						}
-						else
-						{
-							log.warning("Could not find SkillProgramme_Certificate.jasper on classpath");
-						}
-					}
-				}
+				String jasperName = isLearnership ? "Learnership_Certificate.jasper" : "SkillProgramme_Certificate.jasper";
+				JasperPrint print = fillCertificateReport(reportPath + jasperName, params);
 
 				if (print != null && print.getPages().size() > 0)
 				{
@@ -248,7 +200,11 @@ public class PrintCertificates extends SvrProcess
 					if (isReprintProcess)
 					{
 						X_ZZ_CertificateReprints reprint = new X_ZZ_CertificateReprints(getCtx(), 0, get_TrxName());
-						if (learnershipId > 0)
+						if (dgProgrammeId > 0)
+						{
+							reprint.setZZLearnerDGProgramme_ID(dgProgrammeId);
+						}
+						else if (learnershipId > 0)
 						{
 							reprint.setZZLearnerLearnership_ID(learnershipId);
 						}
@@ -324,5 +280,48 @@ public class PrintCertificates extends SvrProcess
 		processUI.showReports(Arrays.asList(finalPdf));
 
 		return generatedPdfs.size() + " Certificate(s) generated.";
+	}
+
+	private Timestamp markCertificatePrinted(PO enrollmentPo)
+	{
+		if (enrollmentPo == null)
+			return null;
+
+		boolean isPrinted = enrollmentPo.get_ValueAsBoolean(I_ZZLearnerLearnership.COLUMNNAME_IsPrinted);
+		if (!isReprintProcess && isPrinted)
+		{
+			throw new IllegalArgumentException("A selected certificate is already printed. Please use the 'Reprint' button.");
+		}
+		if (isReprintProcess && !isPrinted)
+		{
+			throw new IllegalArgumentException("A selected certificate has not been printed yet. Please use the normal 'Print' button.");
+		}
+
+		Timestamp dateOfIssue = (Timestamp) enrollmentPo.get_Value(I_ZZLearnerLearnership.COLUMNNAME_ZZDateOfIssue);
+		if (dateOfIssue == null)
+		{
+			dateOfIssue = new Timestamp(System.currentTimeMillis());
+			enrollmentPo.set_ValueOfColumn(I_ZZLearnerLearnership.COLUMNNAME_ZZDateOfIssue, dateOfIssue);
+			if (enrollmentPo.get_ColumnIndex(I_ZZCompletedAssessments_v.COLUMNNAME_ZZIssueUser_ID) >= 0)
+			{
+				enrollmentPo.set_ValueOfColumn(I_ZZCompletedAssessments_v.COLUMNNAME_ZZIssueUser_ID, getAD_User_ID());
+			}
+		}
+		enrollmentPo.set_ValueOfColumn(I_ZZLearnerLearnership.COLUMNNAME_IsPrinted, Boolean.TRUE);
+		enrollmentPo.saveEx();
+		return dateOfIssue;
+	}
+
+	private JasperPrint fillCertificateReport(String reportResource, HashMap<String, Object> params) throws Exception
+	{
+		try (InputStream jasperStream = PrintCertificates.class.getResourceAsStream(reportResource))
+		{
+			if (jasperStream != null)
+			{
+				return JasperFillManager.fillReport(jasperStream, params, Trx.get(get_TrxName(), false).getConnection());
+			}
+			log.warning("Could not find " + reportResource + " on classpath");
+			return null;
+		}
 	}
 }

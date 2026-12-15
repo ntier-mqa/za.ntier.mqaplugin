@@ -14,7 +14,7 @@ FROM
     ZZLearnerSkillsProgrammeAssessments ass
     JOIN ZZUNITSTANDARD US ON US.ZZUNITSTANDARD_ID = ass.ZZUNITSTANDARD_ID
 WHERE 
-    ass.ZZLearnerSkillsProgramme_ID = $P{ENROLLMENT_ID}
+    COALESCE(ass.ZZLearnerDGProgramme_ID, ass.ZZLearnerSkillsProgramme_ID) = $P{ENROLLMENT_ID}
     AND ass.ZZAssessmentStatus = 'CO']]>
 	</queryString>
 	<field name="module_code" class="java.lang.String"/>

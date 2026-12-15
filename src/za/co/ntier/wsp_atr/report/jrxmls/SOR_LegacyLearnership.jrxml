@@ -15,15 +15,16 @@
     Q.ZZSaqaQualificationCode AS REFERENCE_NO,
     LS.ZZLEARNERSHIPTITLE AS QUALIFICATION,
     LS.ZZLEARNERSHIP_ID AS QUALIFICATION_ID,
-    ca.ZZLearnerLearnership_ID AS ENROLLMENT_ID,
+    COALESCE(ca.ZZLearnerDGProgramme_ID, ca.ZZLearnerLearnership_ID) AS ENROLLMENT_ID,
     NULL AS SIGNATURECHIEF,
     NULL AS SIGNATURESMQA
 FROM
     ZZCompletedAssessments_v ca
     LEFT JOIN c_bpartner emp ON ca.ZZ_Employer_ID = emp.c_bpartner_id
     LEFT JOIN c_bpartner sdp ON ca.ZZ_SDP_ID = sdp.c_bpartner_id
-    JOIN ZZLearnerLearnership LSHIP ON LSHIP.ZZLearnerLearnership_ID = ca.ZZLearnerLearnership_ID
-    JOIN ZZLEARNERSHIP LS ON LS.ZZLEARNERSHIP_ID = LSHIP.ZZLEARNERSHIP_ID
+    LEFT JOIN ZZLearnerLearnership LSHIP ON LSHIP.ZZLearnerLearnership_ID = ca.ZZLearnerLearnership_ID
+    LEFT JOIN ZZLearnerDGProgramme DGP ON DGP.ZZLearnerDGProgramme_ID = ca.ZZLearnerDGProgramme_ID
+    JOIN ZZLEARNERSHIP LS ON LS.ZZLEARNERSHIP_ID = COALESCE(LSHIP.ZZLEARNERSHIP_ID, NULLIF(TRIM(DGP.zzlearnerprogram_id), '')::numeric)
     LEFT JOIN ZZQualification Q ON Q.ZZQualification_ID = LS.ZZQualification_ID
 WHERE 
     ca.ZZCompletedAssessments_v_ID = $P{RECORD_ID}]]>
