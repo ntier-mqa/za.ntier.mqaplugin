@@ -50,9 +50,8 @@ public class MZZOpenApplication extends X_ZZ_Open_Application implements IDocApp
 	@Override
 	protected boolean beforeSave(boolean newRecord) {
 
-	    if (getC_Year_ID() <= 0)
-	        return super.beforeSave(newRecord);
-
+	    // Overlap is checked on dates only, across all financial years: a programme may not be
+	    // open in two windows at the same time, even when the windows belong to different years.
 	    if (getStartDate() == null || getEndDate() == null)
 	        return super.beforeSave(newRecord);
 
@@ -99,7 +98,7 @@ public class MZZOpenApplication extends X_ZZ_Open_Application implements IDocApp
 	    if (programIds == null || programIds.isEmpty())
 	        return java.util.Collections.emptyList();
 
-	    if (in.getC_Year_ID() <= 0 || in.getStartDate() == null || in.getEndDate() == null)
+	    if (in.getStartDate() == null || in.getEndDate() == null)
 	        return java.util.Collections.emptyList();
 
 	    // Overlap check per program
@@ -108,7 +107,6 @@ public class MZZOpenApplication extends X_ZZ_Open_Application implements IDocApp
 	        "FROM ZZ_Open_Application oa " +
 	        "WHERE oa.IsActive='Y' " +
 	        "  AND oa.ZZ_DocStatus = 'AP'" +
-	        "  AND oa.C_Year_ID=? " +
 	        "  AND oa.ZZ_Open_Application_ID<>? " +
 	        "  AND (',' || COALESCE(oa.ZZ_Programs,'') || ',') LIKE ? " +
 	        "  AND oa.StartDate <= ? " +   // other.start <= this.end
@@ -125,7 +123,6 @@ public class MZZOpenApplication extends X_ZZ_Open_Application implements IDocApp
 	        int cnt = DB.getSQLValueEx(
 	                in.getTrxName(),
 	                sql,
-	                in.getC_Year_ID(),
 	                in.getZZ_Open_Application_ID(),
 	                like,
 	                in.getEndDate(),
