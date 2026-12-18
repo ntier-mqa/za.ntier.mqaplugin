@@ -27,18 +27,17 @@
 		<![CDATA[SELECT
     bp.Name AS company_name,
     bp.Value AS sdl_number,
-    lf.ZZ_Year || lf.ZZ_Month AS month_label,
-    cy.FiscalYear AS levy_year,
+    COALESCE(cy.FiscalYear, lf.ZZ_Year) || lf.ZZ_Month AS month_label,
+    lf.ZZ_Year AS levy_year,
     ABS(lf.zz_Total) AS levy_amount_received,
     ABS(lf.ZZ_MG) AS levy_amount,
-    ibl.LineNetAmt AS grant_amount
+    CASE WHEN lf.C_InvoiceBatchLine_ID IS NOT NULL THEN ABS(lf.ZZ_MG) END AS grant_amount
 FROM C_BPartner bp
 JOIN ZZ_Monthly_Levy_Files lf ON lf.ZZ_SDL_No = bp.Value
-LEFT JOIN C_InvoiceBatchLine ibl ON ibl.C_InvoiceBatchLine_ID = lf.C_InvoiceBatchLine_ID
 LEFT JOIN C_Year cy ON cy.C_Year_ID = lf.C_Year_ID
 WHERE bp.C_BPartner_ID = $P{P_C_BPartner_ID}
-  AND to_date(lf.ZZ_Year || lf.ZZ_Month, 'YYYYMM') BETWEEN $P{P_DateFrom} AND $P{P_DateTo}
-ORDER BY lf.ZZ_Year, lf.ZZ_Month]]>
+  AND to_date(COALESCE(cy.FiscalYear, lf.ZZ_Year) || lf.ZZ_Month, 'YYYYMM') BETWEEN $P{P_DateFrom} AND $P{P_DateTo}
+ORDER BY COALESCE(cy.FiscalYear, lf.ZZ_Year), lf.ZZ_Month]]>
 	</queryString>
 	<field name="company_name" class="java.lang.String"/>
 	<field name="sdl_number" class="java.lang.String"/>
