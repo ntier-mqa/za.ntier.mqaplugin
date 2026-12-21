@@ -1,6 +1,10 @@
 package za.ntier.models;
 
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
@@ -17,6 +21,7 @@ import za.co.ntier.api.model.X_ZZLearnerTermination;
 import za.co.ntier.api.model.X_ZZ_Allocation_Offer;
 import za.co.ntier.api.model.X_ZZ_LearnerAnnexure;
 import za.co.ntier.api.model.X_ZZ_Program_Master_Data;
+import za.ntier.utils.LearnerAnnexureReportUtil;
 
 /**
  * Custom model for {@code ZZ_LearnerAnnexure} enforcing programme eligibility,
@@ -82,6 +87,11 @@ public class MZZLearnerAnnexure extends X_ZZ_LearnerAnnexure
 			log.saveError("Error", "Selected programme does not require an Annexure.");
 			return false;
 		}
+		if ((newRecord || is_ValueChanged(COLUMNNAME_ZZ_Program_Master_Data_ID))
+				&& programme.getAD_Org_ID() > 0)
+		{
+			setAD_Org_ID(programme.getAD_Org_ID());
+		}
 
 		if (getC_BPartner_ID() <= 0)
 		{
@@ -116,7 +126,61 @@ public class MZZLearnerAnnexure extends X_ZZ_LearnerAnnexure
 			setZZAllocatedLearners(maxAllocation);
 		}
 
+		if (!newRecord
+				&& is_ValueChanged(COLUMNNAME_ZZ_DocStatus)
+				&& ZZ_DOCSTATUS_Draft.equals(get_ValueOld(COLUMNNAME_ZZ_DocStatus))
+				&& ZZ_DOCSTATUS_AnnexureSent.equals(getZZ_DocStatus()))
+		{
+			List<MZZLearnerAnnexureLine> lines = getLines();
+			if (lines.isEmpty())
+			{
+				log.saveError("Error", "Cannot confirm an empty Annexure. Please add at least one learner.");
+				return false;
+			}
+			I_ZZ_Allocation_Offer offer = resolveApprovedAcceptedOffer(
+					getCtx(), getC_BPartner_ID(), getZZ_Program_Master_Data_ID(), get_TrxName());
+			int maxAllocation = resolveMaxAllocation(offer);
+			if (offer == null || maxAllocation <= 0)
+			{
+				log.saveError("Error", MSG_NO_APPROVED_ACCEPTED_OFFER);
+				return false;
+			}
+			int activeNonTerminated = getNonTerminatedLineCount(0);
+			if (activeNonTerminated > maxAllocation)
+			{
+				log.saveError("Error", String.format(
+						"Active learners (%d) exceed Max Allocation (%d) for this Annexure.",
+						activeNonTerminated, maxAllocation));
+				return false;
+			}
+			setZZ_Allocation_Offer_ID(offer.getZZ_Allocation_Offer_ID());
+			setZZAllocatedLearners(maxAllocation);
+			setZZNoLearners(lines.size());
+			if (getZZ_DateSent() == null)
+			{
+				setZZ_DateSent(new Timestamp(System.currentTimeMillis()));
+			}
+		}
+
 		return super.beforeSave(newRecord);
+	}
+
+	@Override
+	protected boolean afterSave(boolean newRecord, boolean success)
+	{
+		if (success
+				&& !newRecord
+				&& is_ValueChanged(COLUMNNAME_ZZ_DocStatus)
+				&& ZZ_DOCSTATUS_Draft.equals(get_ValueOld(COLUMNNAME_ZZ_DocStatus))
+				&& ZZ_DOCSTATUS_AnnexureSent.equals(getZZ_DocStatus()))
+		{
+			List<MZZLearnerAnnexureLine> lines = getLines();
+			if (!lines.isEmpty())
+			{
+				LearnerAnnexureReportUtil.attachPdfAndEmailOrganization(this, lines);
+			}
+		}
+		return super.afterSave(newRecord, success);
 	}
 
 	/**
@@ -311,6 +375,45 @@ public class MZZLearnerAnnexure extends X_ZZ_LearnerAnnexure
 				X_ZZLearnerTermination.ZZ_DOCSTATUS_Approved,
 				X_ZZLearnerTermination.ZZ_DOCSTATUS_Completed);
 		return Math.max(count, 0);
+	}
+
+	/**
+	 * Reads distinct selected IDs from {@code T_Selection_InfoWindow} or {@code T_Selection},
+	 * falling back to {@code recordId} when invoked on a single record.
+	 */
+	public static List<Integer> resolveSelectedIds(int pInstanceId, int recordId, String trxName)
+			throws SQLException
+	{
+		List<Integer> ids = new ArrayList<>();
+		if (pInstanceId > 0)
+		{
+			String sql = "SELECT DISTINCT T_Selection_ID FROM ("
+					+ "  SELECT T_Selection_ID FROM T_Selection_InfoWindow WHERE AD_PInstance_ID = ?"
+					+ "  UNION"
+					+ "  SELECT T_Selection_ID FROM T_Selection WHERE AD_PInstance_ID = ?"
+					+ ") x ORDER BY T_Selection_ID";
+			try (PreparedStatement pstmt = DB.prepareStatement(sql, trxName))
+			{
+				pstmt.setInt(1, pInstanceId);
+				pstmt.setInt(2, pInstanceId);
+				try (ResultSet rs = pstmt.executeQuery())
+				{
+					while (rs.next())
+					{
+						int id = rs.getInt(1);
+						if (id > 0)
+						{
+							ids.add(id);
+						}
+					}
+				}
+			}
+		}
+		if (ids.isEmpty() && recordId > 0)
+		{
+			ids.add(recordId);
+		}
+		return ids;
 	}
 
 	/**

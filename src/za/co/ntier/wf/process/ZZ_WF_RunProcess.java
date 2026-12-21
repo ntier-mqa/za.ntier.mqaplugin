@@ -203,11 +203,11 @@ public class ZZ_WF_RunProcess extends SvrProcess {
 		po.set_ValueOfColumn("ZZ_DocStatus", nextStatus);
 		po.set_ValueOfColumn("ZZ_DocAction", nextAction);
 		if (approve) {
-			po.set_ValueOfColumn(ADColumnUtil.getColumnName(ctx, step.getZZ_Approved_User_COL_ID(), trxName),actor);
-			po.set_ValueOfColumn(ADColumnUtil.getColumnName(ctx, step.getZZ_Approved_TS_COL_ID(), trxName),now);
+			setColumnIfConfigured(po, step.getZZ_Approved_User_COL_ID(), actor);
+			setColumnIfConfigured(po, step.getZZ_Approved_TS_COL_ID(), now);
 		} else {
-			po.set_ValueOfColumn(ADColumnUtil.getColumnName(ctx, step.getZZ_Rejected_User_COL_ID(), trxName),actor);
-			po.set_ValueOfColumn(ADColumnUtil.getColumnName(ctx, step.getZZ_Rejected_TS_COL_ID(), trxName),now);
+			setColumnIfConfigured(po, step.getZZ_Rejected_User_COL_ID(), actor);
+			setColumnIfConfigured(po, step.getZZ_Rejected_TS_COL_ID(), now);
 			
 			// Save ZZ_Reason if provided and the column exists on the current table
 			if (po.get_ColumnIndex(I_ZZLearner.COLUMNNAME_ZZ_Reason) >= 0) {
@@ -329,6 +329,16 @@ public class ZZ_WF_RunProcess extends SvrProcess {
 		return nextAction == null || nextAction.trim().isEmpty();
 	}
 	
+	private void setColumnIfConfigured(PO targetPo, int adColumnId, Object value) {
+		if (adColumnId <= 0) {
+			return;
+		}
+		String colName = ADColumnUtil.getColumnName(ctx, adColumnId, trxName);
+		if (colName != null && !colName.isBlank()) {
+			targetPo.set_ValueOfColumn(colName, value);
+		}
+	}
+
 	private void resetDecisionStampsIfFirstNode(MZZWFHeader hdr, MZZWFLines step, PO po) {
 	    if (hdr == null || step == null || po == null) return;
 

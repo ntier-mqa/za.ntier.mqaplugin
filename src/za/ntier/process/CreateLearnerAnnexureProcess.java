@@ -1,7 +1,5 @@
 package za.ntier.process;
 
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -14,7 +12,6 @@ import org.adempiere.webui.apps.AEnv;
 import org.compiere.model.PO;
 import org.compiere.model.Query;
 import org.compiere.process.SvrProcess;
-import org.compiere.util.DB;
 import org.compiere.util.Env;
 import org.zkoss.zk.ui.Executions;
 
@@ -77,7 +74,8 @@ public class CreateLearnerAnnexureProcess extends SvrProcess
 			throw new AdempiereException(MZZLearnerAnnexure.MSG_NO_APPROVED_ACCEPTED_OFFER);
 		}
 
-		MZZLearnerAnnexure annexure = resolveOrCreateHeader(programId, orgBPartnerId, offer, maxAllocation);
+		MZZLearnerAnnexure annexure = resolveOrCreateHeader(
+				programme, orgBPartnerId, offer, maxAllocation);
 
 		int existingNonTerminated = annexure.getNonTerminatedLineCount(0);
 		int addingNonTerminated = countNonTerminatedRegistrations(registrations, programId);
@@ -121,38 +119,7 @@ public class CreateLearnerAnnexureProcess extends SvrProcess
 
 	private List<Integer> getSelectedRegistrationIds() throws Exception
 	{
-		List<Integer> ids = new ArrayList<>();
-		int pInstanceId = getAD_PInstance_ID();
-		if (pInstanceId > 0)
-		{
-			String sql = "SELECT DISTINCT T_Selection_ID FROM ("
-					+ "  SELECT T_Selection_ID FROM T_Selection_InfoWindow WHERE AD_PInstance_ID = ?"
-					+ "  UNION"
-					+ "  SELECT T_Selection_ID FROM T_Selection WHERE AD_PInstance_ID = ?"
-					+ ") x ORDER BY T_Selection_ID";
-			try (PreparedStatement pstmt = DB.prepareStatement(sql, get_TrxName()))
-			{
-				pstmt.setInt(1, pInstanceId);
-				pstmt.setInt(2, pInstanceId);
-				try (ResultSet rs = pstmt.executeQuery())
-				{
-					while (rs.next())
-					{
-						int id = rs.getInt(1);
-						if (id > 0)
-						{
-							ids.add(id);
-						}
-					}
-				}
-			}
-		}
-
-		if (ids.isEmpty() && getRecord_ID() > 0)
-		{
-			ids.add(getRecord_ID());
-		}
-		return ids;
+		return MZZLearnerAnnexure.resolveSelectedIds(getAD_PInstance_ID(), getRecord_ID(), get_TrxName());
 	}
 
 	private List<MZZLearnerDGProgramme> loadRegistrations(List<Integer> selectedIds)
@@ -215,8 +182,9 @@ public class CreateLearnerAnnexureProcess extends SvrProcess
 	}
 
 	private MZZLearnerAnnexure resolveOrCreateHeader(
-			int programId, int orgBPartnerId, I_ZZ_Allocation_Offer offer, int maxAllocation)
+			I_ZZ_Program_Master_Data programme, int orgBPartnerId, I_ZZ_Allocation_Offer offer, int maxAllocation)
 	{
+		int programId = programme.getZZ_Program_Master_Data_ID();
 		if (p_LearnerAnnexure_ID > 0)
 		{
 			MZZLearnerAnnexure existing = new MZZLearnerAnnexure(getCtx(), p_LearnerAnnexure_ID, get_TrxName());
@@ -244,11 +212,9 @@ public class CreateLearnerAnnexureProcess extends SvrProcess
 		}
 
 		MZZLearnerAnnexure header = new MZZLearnerAnnexure(getCtx(), 0, get_TrxName());
-		int adOrgId = Env.getAD_Org_ID(getCtx());
-		if (adOrgId <= 0 && offer.getAD_Org_ID() > 0)
-		{
-			adOrgId = offer.getAD_Org_ID();
-		}
+		int adOrgId = programme.getAD_Org_ID() > 0
+				? programme.getAD_Org_ID()
+				: (offer.getAD_Org_ID() > 0 ? offer.getAD_Org_ID() : Env.getAD_Org_ID(getCtx()));
 		header.setAD_Org_ID(adOrgId);
 		header.setZZ_Program_Master_Data_ID(programId);
 		header.setC_BPartner_ID(orgBPartnerId);
