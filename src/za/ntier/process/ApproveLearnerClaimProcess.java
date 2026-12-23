@@ -58,7 +58,6 @@ public class ApproveLearnerClaimProcess extends SvrProcess
 
 		header.refreshTotals();
 		header.setZZ_DocStatus(X_ZZ_LearnerClaim.ZZ_DOCSTATUS_Approved);
-		header.setZZ_DocAction(X_ZZ_LearnerClaim.ZZ_DOCACTION_Complete);
 		header.setZZ_ApprovedBy_ID(Env.getAD_User_ID(getCtx()));
 		header.setZZ_Date_Approved(new Timestamp(System.currentTimeMillis()));
 		header.saveEx();
