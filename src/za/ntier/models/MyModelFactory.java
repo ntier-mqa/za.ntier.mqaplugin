@@ -53,6 +53,8 @@ import za.co.ntier.api.model.I_ZZ_Allocation_Offer;
 import za.co.ntier.api.model.I_ZZ_Allocation_Intake_Plan;
 import za.co.ntier.api.model.I_ZZ_LearnerAnnexure;
 import za.co.ntier.api.model.I_ZZ_LearnerAnnexureLine;
+import za.co.ntier.api.model.I_ZZ_LearnerClaim;
+import za.co.ntier.api.model.I_ZZ_LearnerClaimLine;
 import za.co.ntier.api.model.I_ZZ_TrancheLine;
 import za.co.ntier.api.model.I_ZZ_Tranches;
 import za.co.ntier.api.model.X_ZZ_Allocation_Intake_Plan;
@@ -140,6 +142,8 @@ public class MyModelFactory implements IModelFactory {
         register(I_ZZ_TrancheLine.Table_Name, MZZTrancheLine.class);
         register(I_ZZ_LearnerAnnexure.Table_Name, MZZLearnerAnnexure.class);
         register(I_ZZ_LearnerAnnexureLine.Table_Name, MZZLearnerAnnexureLine.class);
+        register(I_ZZ_LearnerClaim.Table_Name, MZZLearnerClaim.class);
+        register(I_ZZ_LearnerClaimLine.Table_Name, MZZLearnerClaimLine.class);
     }
 
     private static void register(String tableName, Class<? extends PO> modelClass) {
